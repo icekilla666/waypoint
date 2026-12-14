@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID, scryptSync } from 'node:crypto';
+import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
@@ -11,6 +11,8 @@ if (!process.env.TEST_DATABASE_URL) {
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = randomBytes(32).toString('hex');
+process.env.WEB_ORIGIN = 'http://127.0.0.1:3000';
 
 const require = createRequire(import.meta.url);
 const { createApp } = require('../dist/create-app.js');
@@ -45,7 +47,10 @@ async function setup(context) {
     send: (body) =>
       fetch(`http://127.0.0.1:${address.port}/api/auth/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: process.env.WEB_ORIGIN,
+        },
         body: JSON.stringify(body),
       }),
   };

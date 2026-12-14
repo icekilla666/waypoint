@@ -1,33 +1,27 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-import {
-  RegistrationError,
-  registerUser,
-  type RegisteredUser,
-} from './registration.api';
+import { RegistrationError, registerUser } from './registration.api';
+import { currentUserKey } from './auth.api';
 import {
   registrationSchema,
   type RegistrationInput,
 } from './registration.schema';
 
 export function RegistrationForm() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [showPassword, setShowPassword] = useState(false);
-  const [registeredUser, setRegisteredUser] = useState<RegisteredUser | null>(
-    null,
-  );
-  const successHeading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (registeredUser) successHeading.current?.focus();
-  }, [registeredUser]);
   const {
     register,
     handleSubmit,
@@ -43,10 +37,11 @@ export function RegistrationForm() {
     gcTime: 0,
     retry: false,
     onSuccess(user) {
-      setRegisteredUser(user);
       resetField('password');
       setShowPassword(false);
-      mutation.reset();
+      queryClient.clear();
+      queryClient.setQueryData(currentUserKey, user);
+      router.replace('/profile');
     },
     onError(error) {
       if (error instanceof RegistrationError && error.field) {
@@ -66,29 +61,6 @@ export function RegistrationForm() {
     },
   });
 
-  if (registeredUser) {
-    return (
-      <div className="py-10 text-center" role="status">
-        <span className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
-          <Check className="size-7" strokeWidth={1.7} aria-hidden="true" />
-        </span>
-        <h1
-          ref={successHeading}
-          tabIndex={-1}
-          className="font-display text-4xl tracking-tight outline-none"
-        >
-          Аккаунт создан
-        </h1>
-        <p className="mt-4 text-sm leading-7 text-muted-foreground">
-          Рады знакомству, {registeredUser.name}
-        </p>
-        <p className="mt-2 break-all text-sm text-muted-foreground">
-          {registeredUser.email}
-        </p>
-      </div>
-    );
-  }
-
   return (
     <>
       <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
@@ -105,7 +77,10 @@ export function RegistrationForm() {
         onSubmit={handleSubmit((values) => mutation.mutate(values))}
         aria-busy={mutation.isPending}
       >
-        <fieldset disabled={mutation.isPending} className="space-y-5">
+        <fieldset
+          disabled={mutation.isPending || mutation.isSuccess}
+          className="space-y-5"
+        >
           <div className="space-y-2">
             <label htmlFor="name" className="text-xs font-semibold">
               Имя
@@ -214,7 +189,7 @@ export function RegistrationForm() {
             </p>
           )}
           <Button type="submit" className="mt-2 w-full">
-            {mutation.isPending ? (
+            {mutation.isPending || mutation.isSuccess ? (
               <>
                 <LoaderCircle
                   className="animate-spin motion-reduce:animate-none"
@@ -231,6 +206,15 @@ export function RegistrationForm() {
           </Button>
         </fieldset>
       </form>
+      <p className="mt-7 text-center text-xs text-muted-foreground">
+        Уже есть аккаунт{' '}
+        <Link
+          href="/login"
+          className="ml-1 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Войти
+        </Link>
+      </p>
     </>
   );
 }

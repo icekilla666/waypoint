@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { RegistrationInput } from './registration.schema';
 
-const registeredUserSchema = z.object({
+export const registeredUserSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   email: z.email(),
