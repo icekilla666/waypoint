@@ -1,21 +1,19 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   LoaderCircle,
-  LogOut,
   Mail,
   UserRound,
   Pencil,
 } from 'lucide-react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import logo from '@/assets/logo.png';
+import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/ui/button';
-import { AuthError, currentUserKey, getCurrentUser, logout } from './auth.api';
+import { AuthError, currentUserKey, getCurrentUser } from './auth.api';
 import { ProfileForm } from './profile-form';
 
 export function Profile() {
@@ -28,15 +26,6 @@ export function Profile() {
     queryFn: getCurrentUser,
     retry: false,
     staleTime: 0,
-  });
-  const exit = useMutation({
-    mutationFn: logout,
-    retry: false,
-    async onSuccess() {
-      await queryClient.cancelQueries();
-      queryClient.clear();
-      router.replace('/login');
-    },
   });
   const unauthorized =
     query.error instanceof AuthError && query.error.status === 401;
@@ -75,24 +64,7 @@ export function Profile() {
   const user = query.data;
   return (
     <main className="min-h-dvh">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-5 px-6 py-5">
-          <div className="flex items-center gap-2.5">
-            <Image src={logo} alt="" width={42} height={42} priority />
-            <span className="text-[23px] font-extrabold tracking-[-1px]">
-              waypoint
-            </span>
-          </div>
-          <Button
-            variant="ghost"
-            disabled={exit.isPending || exit.isSuccess}
-            onClick={() => exit.mutate()}
-          >
-            <LogOut aria-hidden="true" />
-            {exit.isPending ? 'Выходим' : 'Выйти'}
-          </Button>
-        </div>
-      </header>
+      <AppHeader />
       <section
         className="mx-auto max-w-5xl px-6 py-12 sm:py-18"
         aria-labelledby="profile-title"
@@ -173,13 +145,6 @@ export function Profile() {
             </div>
           </dl>
         </div>
-        {exit.error && (
-          <p role="alert" className="mt-5 text-sm text-destructive">
-            {exit.error instanceof AuthError
-              ? exit.error.message
-              : 'Не удалось выйти, попробуйте ещё раз'}
-          </p>
-        )}
       </section>
     </main>
   );

@@ -12,6 +12,7 @@ const environmentSchema = z.object({
     .default('http://127.0.0.1:3000')
     .transform((value) => new URL(value).origin),
   JWT_SECRET: z.string().min(32),
+  GEOAPIFY_API_KEY: z.string().trim().optional(),
 });
 
 export function validateEnvironment(values: Record<string, unknown>) {
