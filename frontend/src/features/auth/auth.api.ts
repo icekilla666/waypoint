@@ -9,11 +9,15 @@ export class AuthError extends Error {
   }
 }
 
-async function request(path: string, body?: unknown) {
+async function request(
+  path: string,
+  body?: unknown,
+  method: 'GET' | 'POST' | 'PATCH' = body === undefined ? 'GET' : 'POST',
+) {
   let response: Response;
   try {
     response = await fetch(`/api/auth/${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       cache: 'no-store',
@@ -31,9 +35,11 @@ async function request(path: string, body?: unknown) {
         ? path === 'login'
           ? 'Неверный email или пароль'
           : 'Войдите в аккаунт'
-        : response.status === 429
-          ? 'Слишком много попыток, попробуйте через минуту'
-          : 'Сервис временно недоступен, попробуйте позже';
+        : response.status === 400
+          ? 'Проверьте введённые данные'
+          : response.status === 429
+            ? 'Слишком много попыток, попробуйте через минуту'
+            : 'Сервис временно недоступен, попробуйте позже';
     throw new AuthError(message, response.status);
   }
   return response;
@@ -56,5 +62,8 @@ export async function getCurrentUser() {
 }
 export async function logout() {
   await request('logout', {});
+}
+export async function updateProfile(input: { name: string }) {
+  return userResponse(await request('me', input, 'PATCH'));
 }
 export const currentUserKey = ['auth', 'me'] as const;

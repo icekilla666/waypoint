@@ -35,9 +35,15 @@ async function setup(context) {
       await app.close();
     }
   });
-  const send = (path, body, cookie, origin = process.env.WEB_ORIGIN) =>
+  const send = (
+    path,
+    body,
+    cookie,
+    origin = process.env.WEB_ORIGIN,
+    method = body === undefined ? 'GET' : 'POST',
+  ) =>
     fetch(`${base}/${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: {
         'Content-Type': 'application/json',
         Origin: origin,
@@ -174,5 +180,78 @@ test('частые попытки входа ограничиваются', asyn
     (await send('login', { email: input.email, password: input.password }))
       .status,
     429,
+  );
+});
+
+test('изменение имени сохраняется в профиле без завершения сессии', async (context) => {
+  const { user, cookie, send } = await setup(context);
+  const response = await send(
+    'me',
+    { name: '  Новое имя  ' },
+    cookie,
+    undefined,
+    'PATCH',
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), { ...user, name: 'Новое имя' });
+  const me = await send('me', undefined, cookie);
+  assert.equal(me.status, 200);
+  assert.equal((await me.json()).name, 'Новое имя');
+});
+
+test('некорректное имя и попытки изменить другие поля отклоняются', async (context) => {
+  const { user, cookie, send } = await setup(context);
+  for (const body of [
+    { name: ' ' },
+    { name: 'x'.repeat(81) },
+    { name: 'Имя', email: 'another@example.com' },
+    { name: 'Имя', role: 'Owner' },
+  ]) {
+    assert.equal(
+      (await send('me', body, cookie, undefined, 'PATCH')).status,
+      400,
+    );
+  }
+  assert.deepEqual(await (await send('me', undefined, cookie)).json(), user);
+});
+
+test('профиль нельзя изменить без сессии или с чужого сайта', async (context) => {
+  const { user, cookie, send } = await setup(context);
+  assert.equal(
+    (await send('me', { name: 'Новое имя' }, undefined, undefined, 'PATCH'))
+      .status,
+    401,
+  );
+  assert.equal(
+    (
+      await send(
+        'me',
+        { name: 'Новое имя' },
+        cookie,
+        'https://other.example',
+        'PATCH',
+      )
+    ).status,
+    403,
+  );
+  assert.deepEqual(await (await send('me', undefined, cookie)).json(), user);
+});
+
+test('изменение имени не затрагивает другого пользователя', async (context) => {
+  const first = await setup(context);
+  const second = await setup(context);
+  const response = await first.send(
+    'me',
+    { name: 'Другое имя' },
+    second.cookie,
+    undefined,
+    'PATCH',
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).id, second.user.id);
+  assert.deepEqual(
+    await (await first.send('me', undefined, first.cookie)).json(),
+    first.user,
   );
 });

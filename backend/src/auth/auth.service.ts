@@ -12,6 +12,7 @@ import type { LoginInput } from './login.schema';
 import { publicUserSelect } from './session.constants';
 import { SessionService } from './session.service';
 import type { RegistrationInput } from './registration.schema';
+import type { ProfileInput } from './profile.schema';
 
 @Injectable()
 export class AuthService {
@@ -42,6 +43,26 @@ export class AuthService {
 
       throw new ServiceUnavailableException(
         'Не удалось создать аккаунт, попробуйте позже',
+      );
+    }
+  }
+
+  async updateProfile(userId: string, input: ProfileInput) {
+    try {
+      return await this.prisma.user.update({
+        where: { id: userId },
+        data: { name: input.name },
+        select: publicUserSelect,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new UnauthorizedException('Войдите в аккаунт');
+      }
+      throw new ServiceUnavailableException(
+        'Не удалось сохранить профиль, попробуйте позже',
       );
     }
   }

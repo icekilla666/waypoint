@@ -6,6 +6,7 @@ import {
   Header,
   HttpCode,
   Post,
+  Patch,
   Req,
   Res,
   UseGuards,
@@ -18,6 +19,7 @@ import type { Environment } from '../config/environment';
 import { AuthService } from './auth.service';
 import { loginSchema } from './login.schema';
 import { registrationSchema } from './registration.schema';
+import { profileSchema } from './profile.schema';
 import { SameOriginGuard } from './same-origin.guard';
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from './session.constants';
 import {
@@ -96,6 +98,15 @@ export class AuthController {
   @UseGuards(SessionGuard)
   me(@Req() request: SessionRequest) {
     return request.session.user;
+  }
+
+  @Patch('me')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(SessionGuard)
+  updateProfile(@Req() request: SessionRequest, @Body() body: unknown) {
+    const result = profileSchema.safeParse(body);
+    if (!result.success) throw new BadRequestException('Проверьте имя');
+    return this.auth.updateProfile(request.session.user.id, result.data);
   }
 
   @Post('logout')

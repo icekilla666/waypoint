@@ -7,16 +7,20 @@ import {
   LogOut,
   Mail,
   UserRound,
+  Pencil,
 } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
 import { AuthError, currentUserKey, getCurrentUser, logout } from './auth.api';
+import { ProfileForm } from './profile-form';
 
 export function Profile() {
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -111,6 +115,34 @@ export function Profile() {
               {user.name}
             </h2>
           </div>
+          {!editing && (
+            <Button
+              variant="ghost"
+              className="mb-6 h-9 px-3"
+              onClick={() => {
+                setSaved(false);
+                setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden="true" />
+              Редактировать имя
+            </Button>
+          )}
+          {editing && (
+            <ProfileForm
+              name={user.name}
+              onCancel={() => setEditing(false)}
+              onSaved={() => {
+                setEditing(false);
+                setSaved(true);
+              }}
+            />
+          )}
+          {saved && (
+            <p role="status" className="mb-6 text-xs text-primary">
+              Изменения сохранены
+            </p>
+          )}
           <dl className="space-y-5">
             <div>
               <dt className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
