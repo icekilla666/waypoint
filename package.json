@@ -8,9 +8,13 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter './frontend' --filter './backend' dev",
-    "build": "pnpm -r build",
+    "build": "pnpm db:generate && pnpm -r build",
     "lint": "pnpm -r lint",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm db:generate && pnpm -r typecheck",
+    "test": "pnpm db:generate && pnpm --filter @waypoint/backend test",
+    "db:generate": "pnpm --filter @waypoint/backend db:generate",
+    "db:migrate": "pnpm --filter @waypoint/backend db:migrate",
+    "db:deploy": "pnpm --filter @waypoint/backend db:deploy",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

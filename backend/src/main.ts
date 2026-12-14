@@ -1,13 +1,14 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 
-import { AppModule } from './app.module';
+import { createApp } from './create-app';
+import type { Environment } from './config/environment';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
-  await app.listen(process.env.API_PORT ?? 3001, '127.0.0.1');
+  const app = await createApp();
+  const config = app.get(ConfigService<Environment, true>);
+  await app.listen(config.get('API_PORT', { infer: true }), '127.0.0.1');
 }
 
 bootstrap().catch(() => {

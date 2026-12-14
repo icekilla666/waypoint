@@ -1,0 +1,45 @@
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/playfair-display';
+@import '@fontsource-variable/playfair-display/wght-italic.css';
+@import 'tailwindcss';
+
+@theme inline {
+  --color-background: #f7f7f2;
+  --color-foreground: #222b26;
+  --color-card: #ffffff;
+  --color-card-foreground: #222b26;
+  --color-primary: #315c4c;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e3ede6;
+  --color-secondary-foreground: #315c4c;
+  --color-accent: #d49b65;
+  --color-muted-foreground: #636b64;
+  --color-border: #dedfd6;
+  --color-ring: #315c4c;
+  --color-destructive: #a43838;
+  --font-sans: 'Manrope Variable', sans-serif;
+  --font-display: 'Playfair Display Variable', Georgia, serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-secondary);
+    color: var(--color-primary);
+  }
+}

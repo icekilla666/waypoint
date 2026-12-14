@@ -10,14 +10,27 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/playfair-display": "5.3.1",
+    "@hookform/resolvers": "7.0.16",
+    "@radix-ui/react-slot": "^1.2.3",
+    "@tanstack/react-query": "5.108.7",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
+    "tailwind-merge": "^3.3.1",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^24.10.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "eslint-config-next": "16.5.1"
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.5"
   }
 }

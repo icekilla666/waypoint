@@ -5,6 +5,7 @@ dist/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+backend/src/generated/
 .env
 .env.*
 !.env.example
