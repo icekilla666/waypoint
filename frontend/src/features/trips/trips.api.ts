@@ -31,11 +31,18 @@ export class TripError extends Error {
   }
 }
 
-async function request(path: string, body?: unknown, signal?: AbortSignal) {
+async function request(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = body === undefined
+    ? 'GET'
+    : 'POST',
+) {
   let response: Response;
   try {
     response = await fetch(`/api/trips${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       cache: 'no-store',
       ...(body === undefined
         ? {}
@@ -58,16 +65,20 @@ async function request(path: string, body?: unknown, signal?: AbortSignal) {
     const message =
       response.status === 401
         ? 'Войдите в аккаунт'
-        : response.status === 404
-          ? 'Путешествие не найдено'
-          : response.status === 400
-            ? 'Проверьте даты, бюджет и выбранные города'
-            : response.status === 403
-              ? 'Запрос отклонён, обновите страницу и попробуйте снова'
-              : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
+        : response.status === 409
+          ? 'Путешествие уже изменено, загрузите актуальные данные'
+          : response.status === 404
+            ? 'Путешествие не найдено'
+            : response.status === 400
+              ? 'Проверьте даты, бюджет и выбранные города'
+              : response.status === 403
+                ? 'Запрос отклонён, обновите страницу и попробуйте снова'
+                : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
     throw new TripError(message, response.status);
   }
-  return response.json().catch(() => null) as Promise<unknown>;
+  if (response.status === 204) return null;
+  const result: unknown = await response.json().catch(() => null);
+  return result;
 }
 
 export async function createTrip(input: TripFormValues) {
@@ -98,6 +109,33 @@ export async function getTrip(id: string, signal?: AbortSignal) {
   if (!parsed.success)
     throw new TripError('Не удалось получить путешествие', 502);
   return parsed.data;
+}
+
+export async function updateTrip(trip: Trip, input: TripFormValues) {
+  const parsed = tripSchema.safeParse(
+    await request(
+      `/${encodeURIComponent(trip.id)}`,
+      {
+        ...input,
+        budget: input.budget === '' ? null : input.budget.replace(',', '.'),
+        updatedAt: trip.updatedAt,
+      },
+      undefined,
+      'PATCH',
+    ),
+  );
+  if (!parsed.success)
+    throw new TripError('Не удалось подтвердить сохранение путешествия', 502);
+  return parsed.data;
+}
+
+export async function deleteTrip(id: string, updatedAt: string) {
+  await request(
+    `/${encodeURIComponent(id)}`,
+    { updatedAt },
+    undefined,
+    'DELETE',
+  );
 }
 
 export const tripKeys = {

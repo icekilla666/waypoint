@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   Injectable,
   NotFoundException,
@@ -9,7 +10,7 @@ import {
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { presentTrip, tripSelect } from './trip.presenter';
-import type { TripInput } from './trip.schema';
+import type { TripInput, TripUpdateInput } from './trip.schema';
 
 @Injectable()
 export class TripsService {
@@ -92,5 +93,93 @@ export class TripsService {
       if (!trip) throw new NotFoundException('Путешествие не найдено');
       return presentTrip(trip);
     });
+  }
+
+  private async checkVersion(
+    database: Prisma.TransactionClient,
+    ownerId: string,
+    id: string,
+    updatedAt: string,
+  ) {
+    const trip = await database.trip.findFirst({
+      where: { id, ownerId },
+      select: { updatedAt: true },
+    });
+    if (!trip) throw new NotFoundException('Путешествие не найдено');
+    if (trip.updatedAt.getTime() !== new Date(updatedAt).getTime()) {
+      throw new ConflictException(
+        'Путешествие уже изменено, загрузите актуальные данные',
+      );
+    }
+    return trip.updatedAt;
+  }
+
+  update(ownerId: string, id: string, input: TripUpdateInput) {
+    return this.execute(() =>
+      this.prisma.$transaction(async (database) => {
+        const previous = await this.checkVersion(
+          database,
+          ownerId,
+          id,
+          input.updatedAt,
+        );
+        const count = await database.city.count({
+          where: { id: { in: input.cityIds } },
+        });
+        if (count !== input.cityIds.length)
+          throw new BadRequestException(
+            'Выберите города из результатов поиска',
+          );
+        const changed = await database.trip.updateMany({
+          where: { id, ownerId, updatedAt: previous },
+          data: {
+            title: input.title,
+            startDate: new Date(`${input.startDate}T00:00:00.000Z`),
+            endDate: new Date(`${input.endDate}T00:00:00.000Z`),
+            currency: input.currency,
+            budget:
+              input.budget === null ? null : new Prisma.Decimal(input.budget),
+            updatedAt: new Date(Math.max(Date.now(), previous.getTime() + 1)),
+          },
+        });
+        if (changed.count !== 1)
+          throw new ConflictException(
+            'Путешествие уже изменено или удалено, обновите страницу',
+          );
+        await database.tripCity.deleteMany({ where: { tripId: id } });
+        await database.tripCity.createMany({
+          data: input.cityIds.map((cityId, position) => ({
+            tripId: id,
+            cityId,
+            position,
+          })),
+        });
+        const trip = await database.trip.findUniqueOrThrow({
+          where: { id },
+          select: tripSelect,
+        });
+        return presentTrip(trip);
+      }),
+    );
+  }
+
+  remove(ownerId: string, id: string, updatedAt: string) {
+    return this.execute(() =>
+      this.prisma.$transaction(async (database) => {
+        const previous = await this.checkVersion(
+          database,
+          ownerId,
+          id,
+          updatedAt,
+        );
+        const deleted = await database.trip.deleteMany({
+          where: { id, ownerId, updatedAt: previous },
+        });
+        if (deleted.count !== 1)
+          throw new ConflictException(
+            'Путешествие уже изменено или удалено, обновите страницу',
+          );
+      }),
+    );
   }
 }

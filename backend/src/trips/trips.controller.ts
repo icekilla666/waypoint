@@ -2,11 +2,14 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
+  Patch,
   Query,
   Req,
   UseGuards,
@@ -14,7 +17,12 @@ import {
 
 import { SameOriginGuard } from '../auth/same-origin.guard';
 import { SessionGuard, type SessionRequest } from '../auth/session.guard';
-import { tripPageSchema, tripSchema } from './trip.schema';
+import {
+  tripDeleteSchema,
+  tripPageSchema,
+  tripSchema,
+  tripUpdateSchema,
+} from './trip.schema';
 import { TripsService } from './trips.service';
 
 @Controller('trips')
@@ -51,5 +59,43 @@ export class TripsController {
     id: string,
   ) {
     return this.trips.get(request.session.user.id, id);
+  }
+
+  @Patch(':id')
+  @Header('Cache-Control', 'no-store')
+  update(
+    @Req() request: SessionRequest,
+    @Param('id', new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }))
+    id: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = tripUpdateSchema.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException({
+        message: 'Проверьте данные путешествия',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      });
+    return this.trips.update(request.session.user.id, id, parsed.data);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  remove(
+    @Req() request: SessionRequest,
+    @Param('id', new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }))
+    id: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = tripDeleteSchema.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException(
+        'Обновите страницу перед удалением путешествия',
+      );
+    return this.trips.remove(
+      request.session.user.id,
+      id,
+      parsed.data.updatedAt,
+    );
   }
 }

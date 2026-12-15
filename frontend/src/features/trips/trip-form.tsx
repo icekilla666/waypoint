@@ -18,14 +18,26 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CitySearch } from '@/features/cities/city-search';
 import type { City } from '@/features/cities/cities.api';
-import { createTrip, tripKeys } from './trips.api';
+import {
+  createTrip,
+  TripError,
+  tripKeys,
+  updateTrip,
+  type Trip,
+} from './trips.api';
 import { tripFormSchema, type TripFormValues } from './trip.schema';
 import { useTripAuthError } from './use-trip-auth-error';
 
-export function TripForm() {
+export function TripForm({
+  trip,
+  onReload,
+}: {
+  trip?: Trip;
+  onReload?: () => void;
+}) {
   const router = useRouter();
   const client = useQueryClient();
-  const [cities, setCities] = useState<City[]>([]);
+  const [cities, setCities] = useState<City[]>(trip?.cities ?? []);
   const {
     register,
     handleSubmit,
@@ -35,16 +47,17 @@ export function TripForm() {
   } = useForm<TripFormValues>({
     resolver: zodResolver(tripFormSchema),
     defaultValues: {
-      title: '',
-      startDate: '',
-      endDate: '',
-      currency: 'RUB',
-      budget: '',
-      cityIds: [],
+      title: trip?.title ?? '',
+      startDate: trip?.startDate ?? '',
+      endDate: trip?.endDate ?? '',
+      currency: trip?.currency ?? 'RUB',
+      budget: trip?.budget ?? '',
+      cityIds: trip?.cities.map((city) => city.id) ?? [],
     },
   });
   const mutation = useMutation({
-    mutationFn: createTrip,
+    mutationFn: (values: TripFormValues) =>
+      trip ? updateTrip(trip, values) : createTrip(values),
     retry: false,
     async onSuccess(trip) {
       await client.invalidateQueries({ queryKey: tripKeys.all });
@@ -297,6 +310,19 @@ export function TripForm() {
             {mutation.error.message}
           </p>
         )}
+        {mutation.error instanceof TripError &&
+          mutation.error.status === 409 &&
+          onReload && (
+            <div className="space-y-2">
+              <p className="text-xs leading-5 text-muted-foreground">
+                При загрузке актуальных данных несохранённые правки будут
+                сброшены
+              </p>
+              <Button variant="ghost" onClick={onReload}>
+                Загрузить актуальные данные
+              </Button>
+            </div>
+          )}
         <div className="flex flex-wrap gap-3">
           <Button type="submit">
             {mutation.isPending || mutation.isSuccess ? (
@@ -309,12 +335,15 @@ export function TripForm() {
               </>
             ) : (
               <>
-                Создать путешествие
+                {trip ? 'Сохранить изменения' : 'Создать путешествие'}
                 <ArrowRight aria-hidden="true" />
               </>
             )}
           </Button>
-          <Button variant="ghost" onClick={() => router.push('/trips')}>
+          <Button
+            variant="ghost"
+            onClick={() => router.push(trip ? `/trips/${trip.id}` : '/trips')}
+          >
             Отмена
           </Button>
         </div>

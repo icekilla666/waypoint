@@ -6,6 +6,7 @@ import {
   CalendarDays,
   LoaderCircle,
   MapPin,
+  Pencil,
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -18,6 +19,7 @@ import {
 } from './trip.format';
 import { getTrip, TripError, tripKeys } from './trips.api';
 import { useTripAuthError } from './use-trip-auth-error';
+import { DeleteTrip } from './delete-trip';
 
 export function TripDetail({ id }: { id: string }) {
   const query = useQuery({
@@ -80,6 +82,15 @@ export function TripDetail({ id }: { id: string }) {
       >
         {trip.title}
       </h1>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <Button asChild variant="ghost">
+          <Link href={`/trips/${trip.id}/edit`}>
+            <Pencil aria-hidden="true" />
+            Редактировать
+          </Link>
+        </Button>
+        <DeleteTrip trip={trip} onReload={() => void query.refetch()} />
+      </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-6">
           <CalendarDays

@@ -77,9 +77,10 @@ async function setup(context) {
     body,
     cookie = cookies[0],
     origin = process.env.WEB_ORIGIN,
+    method = body === undefined ? 'GET' : 'POST',
   ) =>
     fetch(`${base}/trips${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: {
         'Content-Type': 'application/json',
         Origin: origin,
@@ -216,4 +217,230 @@ test('однодневная поездка и високосная дата с�
   const trip = await response.json();
   assert.equal(trip.startDate, '2028-02-29');
   assert.equal(trip.endDate, '2028-02-29');
+});
+
+test('редактирование меняет параметры и порядок городов без потери точности', async (context) => {
+  const { input, send, cities } = await setup(context);
+  const original = await (await send('', input)).json();
+  const changed = {
+    ...input,
+    title: 'Изменённые планы',
+    startDate: '2027-06-01',
+    endDate: '2027-06-10',
+    budget: '0.01',
+    currency: 'EUR',
+    cityIds: [cities[1].id, cities[0].id],
+    updatedAt: original.updatedAt,
+  };
+  const response = await send(
+    `/${original.id}`,
+    changed,
+    undefined,
+    undefined,
+    'PATCH',
+  );
+  assert.equal(response.status, 200);
+  const trip = await response.json();
+  assert.equal(trip.title, changed.title);
+  assert.equal(trip.currency, 'EUR');
+  assert.equal(trip.budget, '0.01');
+  assert.equal(trip.startDate, changed.startDate);
+  assert.equal(trip.endDate, changed.endDate);
+  assert.deepEqual(
+    trip.cities.map((city) => city.id),
+    changed.cityIds,
+  );
+  assert.notEqual(trip.updatedAt, original.updatedAt);
+  assert.deepEqual(await (await send(`/${trip.id}`)).json(), trip);
+});
+
+test('ошибка редактирования не оставляет частично изменённую поездку', async (context) => {
+  const { input, send } = await setup(context);
+  const trip = await (await send('', input)).json();
+  for (const patch of [
+    { endDate: '2020-01-01' },
+    { cityIds: [randomUUID()] },
+    { budget: '-1' },
+  ]) {
+    const response = await send(
+      `/${trip.id}`,
+      { ...input, ...patch, updatedAt: trip.updatedAt },
+      undefined,
+      undefined,
+      'PATCH',
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await (await send(`/${trip.id}`)).json(), trip);
+  }
+});
+
+test('устаревшая форма не перезаписывает новые изменения и не удаляет поездку', async (context) => {
+  const { input, send } = await setup(context);
+  const original = await (await send('', input)).json();
+  const response = await send(
+    `/${original.id}`,
+    { ...input, title: 'Новые планы', updatedAt: original.updatedAt },
+    undefined,
+    undefined,
+    'PATCH',
+  );
+  assert.equal(response.status, 200);
+  const latest = await response.json();
+  assert.equal(
+    (
+      await send(
+        `/${original.id}`,
+        { ...input, updatedAt: original.updatedAt },
+        undefined,
+        undefined,
+        'PATCH',
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await send(
+        `/${original.id}`,
+        { updatedAt: original.updatedAt },
+        undefined,
+        undefined,
+        'DELETE',
+      )
+    ).status,
+    409,
+  );
+  assert.deepEqual(await (await send(`/${original.id}`)).json(), latest);
+});
+
+test('из двух одновременных правок одной версии сохраняется только одна', async (context) => {
+  const { input, send } = await setup(context);
+  const original = await (await send('', input)).json();
+  const responses = await Promise.all(
+    ['Первая правка', 'Вторая правка'].map((title) =>
+      send(
+        `/${original.id}`,
+        { ...input, title, updatedAt: original.updatedAt },
+        undefined,
+        undefined,
+        'PATCH',
+      ),
+    ),
+  );
+  assert.deepEqual(
+    responses.map((response) => response.status).sort(),
+    [200, 409],
+  );
+  const saved = await responses
+    .find((response) => response.status === 200)
+    .json();
+  assert.deepEqual(await (await send(`/${original.id}`)).json(), saved);
+});
+
+test('чужую поездку нельзя изменить или удалить', async (context) => {
+  const { input, send, cookies } = await setup(context);
+  const trip = await (await send('', input)).json();
+  assert.equal(
+    (
+      await send(
+        `/${trip.id}`,
+        { ...input, title: 'Чужая правка', updatedAt: trip.updatedAt },
+        cookies[1],
+        undefined,
+        'PATCH',
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await send(
+        `/${trip.id}`,
+        { updatedAt: trip.updatedAt },
+        cookies[1],
+        undefined,
+        'DELETE',
+      )
+    ).status,
+    404,
+  );
+  assert.deepEqual(await (await send(`/${trip.id}`)).json(), trip);
+});
+
+test('удаление убирает поездку из списка и её связи, сохраняя города каталога', async (context) => {
+  const { input, send, prisma, cities } = await setup(context);
+  const trip = await (await send('', input)).json();
+  const response = await send(
+    `/${trip.id}`,
+    { updatedAt: trip.updatedAt },
+    undefined,
+    undefined,
+    'DELETE',
+  );
+  assert.equal(response.status, 204);
+  assert.equal(await response.text(), '');
+  assert.equal((await send(`/${trip.id}`)).status, 404);
+  assert.equal((await (await send()).json()).total, 0);
+  assert.equal(await prisma.tripCity.count({ where: { tripId: trip.id } }), 0);
+  assert.equal(
+    await prisma.city.count({
+      where: { id: { in: cities.map((city) => city.id) } },
+    }),
+    cities.length,
+  );
+});
+
+test('изменение и удаление требуют сессии, правильного Origin и версии', async (context) => {
+  const { input, send, cookies } = await setup(context);
+  const trip = await (await send('', input)).json();
+  const edit = { ...input, updatedAt: trip.updatedAt };
+  assert.equal(
+    (await send(`/${trip.id}`, edit, null, undefined, 'PATCH')).status,
+    401,
+  );
+  assert.equal(
+    (
+      await send(
+        `/${trip.id}`,
+        { updatedAt: trip.updatedAt },
+        null,
+        undefined,
+        'DELETE',
+      )
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await send(
+        `/${trip.id}`,
+        edit,
+        cookies[0],
+        'https://other.example',
+        'PATCH',
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await send(
+        `/${trip.id}`,
+        { updatedAt: trip.updatedAt },
+        cookies[0],
+        'https://other.example',
+        'DELETE',
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await send(`/${trip.id}`, input, undefined, undefined, 'PATCH')).status,
+    400,
+  );
+  assert.equal(
+    (await send(`/${trip.id}`, {}, undefined, undefined, 'DELETE')).status,
+    400,
+  );
+  assert.deepEqual(await (await send(`/${trip.id}`)).json(), trip);
 });

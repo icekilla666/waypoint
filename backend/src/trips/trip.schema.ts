@@ -38,3 +38,8 @@ export const tripPageSchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
 });
 export type TripInput = z.infer<typeof tripSchema>;
+export const tripUpdateSchema = tripSchema.safeExtend({
+  updatedAt: z.iso.datetime(),
+});
+export const tripDeleteSchema = z.strictObject({ updatedAt: z.iso.datetime() });
+export type TripUpdateInput = z.infer<typeof tripUpdateSchema>;
