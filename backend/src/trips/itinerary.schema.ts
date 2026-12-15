@@ -17,3 +17,16 @@ export const activityDeleteSchema = z.strictObject({
   updatedAt: z.iso.datetime(),
 });
 export type ActivityInput = z.infer<typeof activitySchema>;
+
+export const itineraryOrderSchema = z.strictObject({
+  updatedAt: z.iso.datetime(),
+  activities: z
+    .array(z.strictObject({ id: z.uuid(), date: z.iso.date() }))
+    .max(500)
+    .refine(
+      (activities) =>
+        new Set(activities.map((activity) => activity.id)).size ===
+        activities.length,
+    ),
+});
+export type ItineraryOrderInput = z.infer<typeof itineraryOrderSchema>;

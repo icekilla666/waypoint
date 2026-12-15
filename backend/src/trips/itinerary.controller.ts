@@ -15,7 +15,11 @@ import {
 
 import { SameOriginGuard } from '../auth/same-origin.guard';
 import { SessionGuard, type SessionRequest } from '../auth/session.guard';
-import { activityDeleteSchema, activitySchema } from './itinerary.schema';
+import {
+  activityDeleteSchema,
+  activitySchema,
+  itineraryOrderSchema,
+} from './itinerary.schema';
 import { ItineraryService } from './itinerary.service';
 
 @Controller('trips/:tripId/itinerary')
@@ -105,5 +109,22 @@ export class ItineraryController {
       id,
       parsed.data.updatedAt,
     );
+  }
+
+  @Patch('order')
+  @Header('Cache-Control', 'no-store')
+  reorder(
+    @Req() request: SessionRequest,
+    @Param(
+      'tripId',
+      new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }),
+    )
+    tripId: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = itineraryOrderSchema.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException('Проверьте порядок и даты мероприятий');
+    return this.itinerary.reorder(request.session.user.id, tripId, parsed.data);
   }
 }

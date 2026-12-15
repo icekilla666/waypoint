@@ -31,7 +31,8 @@ export type ActivityInput = {
 export type ItineraryCommand =
   | { type: 'create'; input: ActivityInput }
   | { type: 'update'; id: string; input: ActivityInput }
-  | { type: 'delete'; id: string };
+  | { type: 'delete'; id: string }
+  | { type: 'reorder'; activities: { id: string; date: string }[] };
 
 function parse(value: unknown) {
   const parsed = itinerarySchema.safeParse(value);
@@ -56,6 +57,18 @@ export async function changeItinerary(
 ) {
   const path = `/${encodeURIComponent(trip.id)}/itinerary/activities`;
   try {
+    if (command.type === 'reorder')
+      return parse(
+        await requestTrip(
+          `/${encodeURIComponent(trip.id)}/itinerary/order`,
+          {
+            activities: command.activities,
+            updatedAt: trip.updatedAt,
+          },
+          undefined,
+          'PATCH',
+        ),
+      );
     return parse(
       await requestTrip(
         command.type === 'create'
@@ -76,7 +89,9 @@ export async function changeItinerary(
   } catch (error) {
     if (error instanceof TripError && error.status === 400)
       throw new TripError(
-        'Проверьте название, дату, время и длительность мероприятия',
+        command.type === 'reorder'
+          ? 'Не удалось сохранить порядок, обновите план и попробуйте снова'
+          : 'Проверьте название, дату, время и длительность мероприятия',
         400,
       );
     if (error instanceof TripError && error.status === 404)

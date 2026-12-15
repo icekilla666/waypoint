@@ -1,22 +1,15 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Clock3,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatTripDate } from '@/features/trips/trip.format';
-import { TripError, tripKeys } from '@/features/trips/trips.api';
+import { tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { ActivityForm } from './activity-form';
+import { ItineraryDays } from './itinerary-days';
 import {
   changeItinerary,
   type Activity,
@@ -75,6 +68,7 @@ export function ItineraryBoard({
 }) {
   const client = useQueryClient();
   const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const [editor, setEditor] = useState<{
     date: string;
     activity?: Activity;
@@ -137,6 +131,7 @@ export function ItineraryBoard({
             type="date"
             min={trip.startDate}
             max={trip.endDate}
+            disabled={dragging || mutation.isPending}
             value={days[0]}
             onChange={(event) => {
               const value = event.target.value;
@@ -154,7 +149,7 @@ export function ItineraryBoard({
           <Button
             variant="ghost"
             size="icon"
-            disabled={firstDay === 0}
+            disabled={dragging || mutation.isPending || firstDay === 0}
             aria-label="Предыдущие дни"
             onClick={() => setOffset(Math.max(0, firstDay - 3))}
           >
@@ -163,7 +158,9 @@ export function ItineraryBoard({
           <Button
             variant="ghost"
             size="icon"
-            disabled={firstDay + 3 >= dayCount}
+            disabled={
+              dragging || mutation.isPending || firstDay + 3 >= dayCount
+            }
             aria-label="Следующие дни"
             onClick={() => setOffset(firstDay + 3)}
           >
@@ -184,123 +181,61 @@ export function ItineraryBoard({
           <p role="alert" className="text-xs leading-5 text-destructive">
             {mutation.error.message}
           </p>
-          {mutation.error instanceof TripError &&
-            mutation.error.status === 409 && (
-              <Button variant="ghost" onClick={reload}>
-                Загрузить актуальный план
-              </Button>
-            )}
+          <Button variant="ghost" onClick={reload}>
+            Загрузить актуальный план
+          </Button>
         </div>
       )}
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-3">
-        {days.map((date, index) => (
-          <section
-            key={date}
-            aria-label={formatTripDate(date)}
-            className="min-w-0 rounded-2xl border border-border bg-secondary/35 p-4"
-          >
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-primary">
-              День {firstDay + index + 1}
-            </p>
-            <h2 className="mt-2 text-sm font-bold">{formatTripDate(date)}</h2>
-            <ol className="mt-5 space-y-3">
-              {trip.activities
-                .filter((activity) => activity.date === date)
-                .map((activity) => (
-                  <li
-                    key={activity.id}
-                    className="rounded-xl border border-border bg-card p-4"
-                  >
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Clock3 className="size-3.5" aria-hidden="true" />
-                      {activity.startTime ?? 'Время не указано'}
-                      {activity.durationMinutes !== null &&
-                        ` · ${activity.durationMinutes} мин`}
-                    </div>
-                    <h3 className="mt-3 break-words text-sm font-bold">
-                      {activity.title}
-                    </h3>
-                    {activity.notes && (
-                      <p className="mt-3 whitespace-pre-wrap break-words text-xs leading-6 text-muted-foreground">
-                        {activity.notes}
-                      </p>
-                    )}
-                    <div className="mt-3 flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={mutation.isPending}
-                        aria-label={`Изменить ${activity.title}`}
-                        onClick={() => open(date, activity)}
-                      >
-                        <Pencil aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive"
-                        disabled={mutation.isPending}
-                        aria-label={`Удалить ${activity.title}`}
-                        onClick={() => {
-                          mutation.reset();
-                          setDeleting({
-                            id: activity.id,
-                            version: trip.updatedAt,
-                          });
-                        }}
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                    {deleting?.id === activity.id && (
-                      <div className="mt-3 border-t border-border pt-3">
-                        <p className="text-xs leading-5">
-                          Удалить мероприятие и заметку без возможности
-                          восстановления
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <Button
-                            variant="ghost"
-                            disabled={mutation.isPending}
-                            onClick={() => setDeleting(null)}
-                          >
-                            Отмена
-                          </Button>
-                          <Button
-                            disabled={mutation.isPending}
-                            className="bg-destructive text-white hover:bg-destructive/90"
-                            onClick={() =>
-                              mutation.mutate({
-                                command: { type: 'delete', id: activity.id },
-                                version: deleting.version,
-                              })
-                            }
-                          >
-                            {mutation.isPending ? 'Удаляем' : 'Удалить'}
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </li>
-                ))}
-            </ol>
-            {!trip.activities.some((activity) => activity.date === date) && (
-              <p className="mt-5 rounded-xl border border-dashed border-border px-4 py-8 text-center text-xs leading-6 text-muted-foreground">
-                Здесь пока нет планов
-              </p>
-            )}
-            <Button
-              variant="ghost"
-              className="mt-4 w-full"
-              disabled={mutation.isPending || trip.activities.length >= 500}
-              onClick={() => open(date)}
-            >
-              <Plus aria-hidden="true" />
-              Добавить мероприятие
-            </Button>
-          </section>
-        ))}
-      </div>
+      <p className="mt-2 text-xs leading-6 text-muted-foreground">
+        Перетаскивайте за ручку или используйте пробел и стрелки на клавиатуре
+      </p>
+      {mutation.isPending && (
+        <p role="status" className="mt-4 text-xs text-primary">
+          Сохраняем план
+        </p>
+      )}
+      {mutation.isSuccess && (
+        <p role="status" className="mt-4 text-xs text-primary">
+          План сохранён
+        </p>
+      )}
+      <ItineraryDays
+        trip={trip}
+        days={days}
+        firstDay={firstDay}
+        pending={mutation.isPending}
+        deletingId={deleting?.id}
+        onEdit={(activity) => open(activity.date, activity)}
+        onAskDelete={(activity) => {
+          mutation.reset();
+          setDeleting({ id: activity.id, version: trip.updatedAt });
+        }}
+        onCancelDelete={() => setDeleting(null)}
+        onDelete={(activity) => {
+          if (deleting)
+            mutation.mutate({
+              command: { type: 'delete', id: activity.id },
+              version: deleting.version,
+            });
+        }}
+        onAdd={open}
+        onMove={async (activities, version) => {
+          await mutation.mutateAsync({
+            command: {
+              type: 'reorder',
+              activities: activities.map(({ id, date }) => ({ id, date })),
+            },
+            version,
+          });
+        }}
+        onDraggingChange={(value) => {
+          setDragging(value);
+          if (value) {
+            mutation.reset();
+            setDeleting(null);
+          }
+        }}
+      />
       {editor && (
         <ActivityDialog
           pending={mutation.isPending}
