@@ -36,6 +36,6 @@ import { SESSION_TTL_SECONDS } from './session.constants';
   ],
   controllers: [AuthController],
   providers: [AuthService, SessionService, SessionGuard, SameOriginGuard],
-  exports: [SessionGuard, SessionService],
+  exports: [SessionGuard, SessionService, SameOriginGuard],
 })
 export class AuthModule {}

@@ -27,8 +27,8 @@ export function AppHeader() {
     <header className="border-b border-border bg-card">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-5">
         <Link
-          href="/cities"
-          aria-label="Waypoint — поиск городов"
+          href="/trips"
+          aria-label="Waypoint — мои путешествия"
           className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <Image src={logo} alt="" width={42} height={42} priority />
@@ -41,13 +41,18 @@ export function AppHeader() {
           className="order-3 flex w-full flex-wrap gap-5 text-xs font-semibold sm:order-none sm:w-auto"
         >
           {[
+            { href: '/trips', label: 'Путешествия' },
             { href: '/cities', label: 'Города' },
             { href: '/profile', label: 'Профиль' },
           ].map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              aria-current={pathname === item.href ? 'page' : undefined}
+              aria-current={
+                pathname === item.href || pathname.startsWith(`${item.href}/`)
+                  ? 'page'
+                  : undefined
+              }
               className="rounded py-1 text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring aria-[current=page]:text-primary"
             >
               {item.label}

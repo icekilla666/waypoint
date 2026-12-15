@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/environment';
 import { CitiesModule } from './cities/cities.module';
+import { TripsModule } from './trips/trips.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { CitiesModule } from './cities/cities.module';
     }),
     AuthModule,
     CitiesModule,
+    TripsModule,
   ],
 })
 export class AppModule {}

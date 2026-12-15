@@ -41,7 +41,7 @@ export function RegistrationForm() {
       setShowPassword(false);
       queryClient.clear();
       queryClient.setQueryData(currentUserKey, user);
-      router.replace('/profile');
+      router.replace('/trips');
     },
     onError(error) {
       if (error instanceof RegistrationError && error.field) {

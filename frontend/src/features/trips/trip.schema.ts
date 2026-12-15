@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+export const tripFormSchema = z
+  .strictObject({
+    title: z
+      .string()
+      .trim()
+      .min(2, 'Введите название от 2 символов')
+      .max(120, 'Название должно быть не длиннее 120 символов'),
+    startDate: z.iso.date({ error: 'Выберите корректную дату начала' }),
+    endDate: z.iso.date({ error: 'Выберите корректную дату окончания' }),
+    currency: z.enum(['RUB', 'USD', 'EUR'], { error: 'Выберите валюту' }),
+    budget: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === '' || /^\d{1,12}([.,]\d{1,2})?$/.test(value),
+        'Введите неотрицательную сумму с точностью до двух знаков',
+      ),
+    cityIds: z
+      .array(z.uuid())
+      .min(1, 'Добавьте хотя бы один город')
+      .max(20, 'Можно добавить до 20 городов')
+      .refine(
+        (ids) => new Set(ids).size === ids.length,
+        'Города не должны повторяться',
+      ),
+  })
+  .refine((value) => value.endDate >= value.startDate, {
+    path: ['endDate'],
+    message: 'Дата окончания не может быть раньше начала',
+  });
+
+export type TripFormValues = z.infer<typeof tripFormSchema>;

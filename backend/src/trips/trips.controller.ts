@@ -1,0 +1,55 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+
+import { SameOriginGuard } from '../auth/same-origin.guard';
+import { SessionGuard, type SessionRequest } from '../auth/session.guard';
+import { tripPageSchema, tripSchema } from './trip.schema';
+import { TripsService } from './trips.service';
+
+@Controller('trips')
+@UseGuards(SessionGuard, SameOriginGuard)
+export class TripsController {
+  constructor(private readonly trips: TripsService) {}
+
+  @Post()
+  @Header('Cache-Control', 'no-store')
+  create(@Req() request: SessionRequest, @Body() body: unknown) {
+    const parsed = tripSchema.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException({
+        message: 'Проверьте данные путешествия',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      });
+    return this.trips.create(request.session.user.id, parsed.data);
+  }
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  list(@Req() request: SessionRequest, @Query() query: unknown) {
+    const parsed = tripPageSchema.safeParse(query);
+    if (!parsed.success)
+      throw new BadRequestException('Некорректный номер страницы');
+    return this.trips.list(request.session.user.id, parsed.data.page);
+  }
+
+  @Get(':id')
+  @Header('Cache-Control', 'no-store')
+  get(
+    @Req() request: SessionRequest,
+    @Param('id', new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }))
+    id: string,
+  ) {
+    return this.trips.get(request.session.user.id, id);
+  }
+}

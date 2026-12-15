@@ -37,7 +37,7 @@ export function LoginForm() {
       resetField('password');
       queryClient.clear();
       queryClient.setQueryData(currentUserKey, user);
-      router.replace('/profile');
+      router.replace('/trips');
     },
     onError(error) {
       setError('root', {
