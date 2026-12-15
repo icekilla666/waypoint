@@ -4,10 +4,13 @@ import { AuthModule } from '../auth/auth.module';
 import { DatabaseModule } from '../database/database.module';
 import { TripsController } from './trips.controller';
 import { TripsService } from './trips.service';
+import { TripTransactionService } from './trip-transaction.service';
+import { ItineraryController } from './itinerary.controller';
+import { ItineraryService } from './itinerary.service';
 
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [TripsController],
-  providers: [TripsService],
+  controllers: [TripsController, ItineraryController],
+  providers: [TripsService, TripTransactionService, ItineraryService],
 })
 export class TripsModule {}

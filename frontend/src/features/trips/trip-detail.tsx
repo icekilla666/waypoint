@@ -83,6 +83,12 @@ export function TripDetail({ id }: { id: string }) {
         {trip.title}
       </h1>
       <div className="mt-5 flex flex-wrap gap-3">
+        <Button asChild>
+          <Link href={`/trips/${trip.id}/plan`}>
+            <CalendarDays aria-hidden="true" />
+            План по дням
+          </Link>
+        </Button>
         <Button asChild variant="ghost">
           <Link href={`/trips/${trip.id}/edit`}>
             <Pencil aria-hidden="true" />

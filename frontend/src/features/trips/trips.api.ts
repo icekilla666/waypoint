@@ -31,7 +31,7 @@ export class TripError extends Error {
   }
 }
 
-async function request(
+export async function requestTrip(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
@@ -62,18 +62,23 @@ async function request(
     );
   }
   if (!response.ok) {
+    const error = z
+      .object({ code: z.string() })
+      .safeParse(await response.json().catch(() => null));
     const message =
-      response.status === 401
-        ? 'Войдите в аккаунт'
-        : response.status === 409
-          ? 'Путешествие уже изменено, загрузите актуальные данные'
-          : response.status === 404
-            ? 'Путешествие не найдено'
-            : response.status === 400
-              ? 'Проверьте даты, бюджет и выбранные города'
-              : response.status === 403
-                ? 'Запрос отклонён, обновите страницу и попробуйте снова'
-                : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
+      error.success && error.data.code === 'ACTIVITIES_OUTSIDE_DATES'
+        ? 'Сначала перенесите или удалите мероприятия за пределами выбранных дат'
+        : response.status === 401
+          ? 'Войдите в аккаунт'
+          : response.status === 409
+            ? 'Путешествие уже изменено, загрузите актуальные данные'
+            : response.status === 404
+              ? 'Путешествие не найдено'
+              : response.status === 400
+                ? 'Проверьте даты, бюджет и выбранные города'
+                : response.status === 403
+                  ? 'Запрос отклонён, обновите страницу и попробуйте снова'
+                  : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
     throw new TripError(message, response.status);
   }
   if (response.status === 204) return null;
@@ -83,7 +88,7 @@ async function request(
 
 export async function createTrip(input: TripFormValues) {
   const parsed = tripSchema.safeParse(
-    await request('', {
+    await requestTrip('', {
       ...input,
       budget: input.budget === '' ? null : input.budget.replace(',', '.'),
     }),
@@ -95,7 +100,7 @@ export async function createTrip(input: TripFormValues) {
 
 export async function listTrips(page: number, signal?: AbortSignal) {
   const parsed = tripPageSchema.safeParse(
-    await request(`?page=${page}`, undefined, signal),
+    await requestTrip(`?page=${page}`, undefined, signal),
   );
   if (!parsed.success)
     throw new TripError('Не удалось получить список путешествий', 502);
@@ -104,7 +109,7 @@ export async function listTrips(page: number, signal?: AbortSignal) {
 
 export async function getTrip(id: string, signal?: AbortSignal) {
   const parsed = tripSchema.safeParse(
-    await request(`/${encodeURIComponent(id)}`, undefined, signal),
+    await requestTrip(`/${encodeURIComponent(id)}`, undefined, signal),
   );
   if (!parsed.success)
     throw new TripError('Не удалось получить путешествие', 502);
@@ -113,7 +118,7 @@ export async function getTrip(id: string, signal?: AbortSignal) {
 
 export async function updateTrip(trip: Trip, input: TripFormValues) {
   const parsed = tripSchema.safeParse(
-    await request(
+    await requestTrip(
       `/${encodeURIComponent(trip.id)}`,
       {
         ...input,
@@ -130,7 +135,7 @@ export async function updateTrip(trip: Trip, input: TripFormValues) {
 }
 
 export async function deleteTrip(id: string, updatedAt: string) {
-  await request(
+  await requestTrip(
     `/${encodeURIComponent(id)}`,
     { updatedAt },
     undefined,
@@ -142,4 +147,5 @@ export const tripKeys = {
   all: ['trips'] as const,
   list: (page: number) => ['trips', 'list', page] as const,
   detail: (id: string) => ['trips', 'detail', id] as const,
+  itinerary: (id: string) => ['trips', 'itinerary', id] as const,
 };
