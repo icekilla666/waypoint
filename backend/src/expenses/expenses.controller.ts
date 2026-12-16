@@ -19,11 +19,28 @@ import { SessionGuard, type SessionRequest } from '../auth/session.guard';
 import { tripPageSchema } from '../trips/trip.schema';
 import { expenseDeleteSchema, expenseSchema } from './expense.schema';
 import { ExpensesService } from './expenses.service';
+import { ExpenseSummaryService } from './expense-summary.service';
 
 @Controller('trips/:tripId/expenses')
 @UseGuards(SessionGuard, SameOriginGuard)
 export class ExpensesController {
-  constructor(private readonly expenses: ExpensesService) {}
+  constructor(
+    private readonly expenses: ExpensesService,
+    private readonly summary: ExpenseSummaryService,
+  ) {}
+
+  @Get('summary')
+  @Header('Cache-Control', 'no-store')
+  getSummary(
+    @Req() request: SessionRequest,
+    @Param(
+      'tripId',
+      new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }),
+    )
+    tripId: string,
+  ) {
+    return this.summary.get(request.session.user.id, tripId);
+  }
 
   @Get()
   @Header('Cache-Control', 'no-store')

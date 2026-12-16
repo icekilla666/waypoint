@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
+  ChartNoAxesCombined,
   LoaderCircle,
   Plus,
   Wallet,
@@ -125,6 +126,12 @@ export function ExpensesView({ id }: { id: string }) {
           Добавить расход
         </Button>
       </div>
+      <Button asChild variant="ghost" className="mt-5">
+        <Link href={`/trips/${id}/budget`}>
+          <ChartNoAxesCombined aria-hidden="true" />
+          Статистика бюджета
+        </Link>
+      </Button>
       <div className="mt-7 flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
         <Wallet
           className="mt-1 size-5 shrink-0 text-primary"
