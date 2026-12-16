@@ -62,6 +62,7 @@ model Trip {
   owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   cities     TripCity[]
   activities Activity[]
+  expenses   Expense[]
 
   @@index([ownerId, createdAt])
   @@map("trips")
@@ -95,4 +96,30 @@ model Activity {
 
   @@unique([tripId, date, position])
   @@map("activities")
+}
+
+enum ExpenseCategory {
+  TRANSPORT
+  ACCOMMODATION
+  FOOD
+  ACTIVITIES
+  SHOPPING
+  OTHER
+}
+
+model Expense {
+  id            String          @id @default(uuid()) @db.Uuid
+  tripId        String          @map("trip_id") @db.Uuid
+  title         String          @db.VarChar(120)
+  category      ExpenseCategory
+  date          DateTime?       @db.Date
+  plannedAmount Decimal?        @map("planned_amount") @db.Decimal(14, 2)
+  actualAmount  Decimal?        @map("actual_amount") @db.Decimal(14, 2)
+  notes         String          @default("") @db.Text
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip          Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
+  @@map("expenses")
 }

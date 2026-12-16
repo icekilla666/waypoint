@@ -1,3 +1,5 @@
+import { formatMoney } from '@/lib/money';
+
 export function formatTripDate(value: string) {
   return new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
@@ -13,11 +15,7 @@ export function formatTripDate(value: string) {
 
 export function formatTripBudget(value: string | null, currency: string) {
   if (value === null) return 'Не указан';
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 2,
-  }).format(Number(value));
+  return formatMoney(value, currency);
 }
 
 export function formatTripDuration(startDate: string, endDate: string) {

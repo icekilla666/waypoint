@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { moneySchema } from '../common/money.schema';
 
 export const tripSchema = z
   .strictObject({
@@ -10,16 +11,7 @@ export const tripSchema = z
     startDate: z.iso.date({ error: 'Выберите корректную дату начала' }),
     endDate: z.iso.date({ error: 'Выберите корректную дату окончания' }),
     currency: z.enum(['RUB', 'USD', 'EUR'], { error: 'Выберите валюту' }),
-    budget: z
-      .string()
-      .trim()
-      .regex(
-        /^\d{1,12}([.,]\d{1,2})?$/,
-        'Введите неотрицательную сумму с точностью до двух знаков',
-      )
-      .transform((value) => value.replace(',', '.'))
-      .nullable()
-      .default(null),
+    budget: moneySchema.nullable().default(null),
     cityIds: z
       .array(z.uuid())
       .min(1, 'Добавьте хотя бы один город')

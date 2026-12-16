@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/environment';
 import { CitiesModule } from './cities/cities.module';
 import { TripsModule } from './trips/trips.module';
+import { ExpensesModule } from './expenses/expenses.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { TripsModule } from './trips/trips.module';
     AuthModule,
     CitiesModule,
     TripsModule,
+    ExpensesModule,
   ],
 })
 export class AppModule {}

@@ -12,5 +12,6 @@ import { ItineraryService } from './itinerary.service';
   imports: [AuthModule, DatabaseModule],
   controllers: [TripsController, ItineraryController],
   providers: [TripsService, TripTransactionService, ItineraryService],
+  exports: [TripTransactionService],
 })
 export class TripsModule {}

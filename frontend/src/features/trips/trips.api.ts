@@ -26,6 +26,7 @@ export class TripError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly code?: string,
   ) {
     super(message);
   }
@@ -66,20 +67,28 @@ export async function requestTrip(
       .object({ code: z.string() })
       .safeParse(await response.json().catch(() => null));
     const message =
-      error.success && error.data.code === 'ACTIVITIES_OUTSIDE_DATES'
-        ? 'Сначала перенесите или удалите мероприятия за пределами выбранных дат'
-        : response.status === 401
-          ? 'Войдите в аккаунт'
-          : response.status === 409
-            ? 'Путешествие уже изменено, загрузите актуальные данные'
-            : response.status === 404
-              ? 'Путешествие не найдено'
-              : response.status === 400
-                ? 'Проверьте даты, бюджет и выбранные города'
-                : response.status === 403
-                  ? 'Запрос отклонён, обновите страницу и попробуйте снова'
-                  : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
-    throw new TripError(message, response.status);
+      error.success && error.data.code === 'EXPENSE_CURRENCY_LOCKED'
+        ? 'Валюту нельзя изменить, пока в путешествии есть расходы'
+        : error.success && error.data.code === 'EXPENSE_LIMIT'
+          ? 'Можно добавить до 1000 расходов в путешествие'
+          : error.success && error.data.code === 'ACTIVITIES_OUTSIDE_DATES'
+            ? 'Сначала перенесите или удалите мероприятия за пределами выбранных дат'
+            : response.status === 401
+              ? 'Войдите в аккаунт'
+              : response.status === 409
+                ? 'Путешествие уже изменено, загрузите актуальные данные'
+                : response.status === 404
+                  ? 'Путешествие не найдено'
+                  : response.status === 400
+                    ? 'Проверьте даты, бюджет и выбранные города'
+                    : response.status === 403
+                      ? 'Запрос отклонён, обновите страницу и попробуйте снова'
+                      : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
+    throw new TripError(
+      message,
+      response.status,
+      error.success ? error.data.code : undefined,
+    );
   }
   if (response.status === 204) return null;
   const result: unknown = await response.json().catch(() => null);
@@ -148,4 +157,6 @@ export const tripKeys = {
   list: (page: number) => ['trips', 'list', page] as const,
   detail: (id: string) => ['trips', 'detail', id] as const,
   itinerary: (id: string) => ['trips', 'itinerary', id] as const,
+  expenses: (id: string, page: number) =>
+    ['trips', 'expenses', id, page] as const,
 };

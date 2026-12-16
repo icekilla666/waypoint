@@ -85,6 +85,18 @@ export class TripsService {
       id,
       input.updatedAt,
       async (database, updatedAt) => {
+        const current = await database.trip.findUniqueOrThrow({
+          where: { id },
+          select: { currency: true },
+        });
+        if (
+          current.currency !== input.currency &&
+          (await database.expense.count({ where: { tripId: id } }))
+        )
+          throw new ConflictException({
+            code: 'EXPENSE_CURRENCY_LOCKED',
+            message: 'Валюту нельзя изменить, пока в путешествии есть расходы',
+          });
         const startDate = new Date(`${input.startDate}T00:00:00.000Z`);
         const endDate = new Date(`${input.endDate}T00:00:00.000Z`);
         const outside = await database.activity.count({
