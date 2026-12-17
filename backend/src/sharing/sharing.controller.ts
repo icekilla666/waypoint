@@ -8,19 +8,81 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Patch,
   Req,
   UseGuards,
 } from '@nestjs/common';
 
 import { SameOriginGuard } from '../auth/same-origin.guard';
 import { SessionGuard, type SessionRequest } from '../auth/session.guard';
-import { invitationSchema, invitationVersionSchema } from './sharing.schema';
+import {
+  invitationSchema,
+  invitationVersionSchema,
+  memberRoleSchema,
+} from './sharing.schema';
 import { SharingService } from './sharing.service';
 
 @Controller('trips/:tripId/sharing')
 @UseGuards(SessionGuard, SameOriginGuard)
 export class SharingController {
   constructor(private readonly sharing: SharingService) {}
+
+  @Patch('members/:memberId')
+  @Header('Cache-Control', 'no-store')
+  changeRole(
+    @Req() request: SessionRequest,
+    @Param(
+      'tripId',
+      new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }),
+    )
+    tripId: string,
+    @Param(
+      'memberId',
+      new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }),
+    )
+    memberId: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = memberRoleSchema.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException(
+        'Проверьте роль участника и обновите список',
+      );
+    return this.sharing.changeRole(
+      request.session.user.id,
+      tripId,
+      memberId,
+      parsed.data.role,
+      parsed.data.updatedAt,
+    );
+  }
+
+  @Delete('members/:memberId')
+  @Header('Cache-Control', 'no-store')
+  removeMember(
+    @Req() request: SessionRequest,
+    @Param(
+      'tripId',
+      new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }),
+    )
+    tripId: string,
+    @Param(
+      'memberId',
+      new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }),
+    )
+    memberId: string,
+    @Body() body: unknown,
+  ) {
+    const parsed = invitationVersionSchema.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException('Обновите список участников');
+    return this.sharing.removeMember(
+      request.session.user.id,
+      tripId,
+      memberId,
+      parsed.data.updatedAt,
+    );
+  }
 
   @Get()
   @Header('Cache-Control', 'no-store')

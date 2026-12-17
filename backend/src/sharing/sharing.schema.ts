@@ -14,3 +14,7 @@ export const invitationTokenSchema = z.strictObject({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 });
 export type InvitationInput = z.infer<typeof invitationSchema>;
+export const memberRoleSchema = z.strictObject({
+  role: z.enum(['EDITOR', 'VIEWER']),
+  updatedAt: z.iso.datetime(),
+});

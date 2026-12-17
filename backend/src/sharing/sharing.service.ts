@@ -189,6 +189,76 @@ export class SharingService {
     return createHash('sha256').update(token).digest('hex');
   }
 
+  changeRole(
+    userId: string,
+    tripId: string,
+    memberId: string,
+    role: 'EDITOR' | 'VIEWER',
+    version: string,
+  ) {
+    return this.transactions.change(
+      userId,
+      tripId,
+      version,
+      async (database, updatedAt) => {
+        if (memberId === userId)
+          throw new BadRequestException({
+            code: 'OWNER_IMMUTABLE',
+            message: 'Роль владельца изменить нельзя',
+          });
+        const result = await database.tripMember.updateMany({
+          where: { tripId, userId: memberId },
+          data: { role },
+        });
+        if (result.count !== 1)
+          throw new NotFoundException('Участник не найден');
+        return { id: tripId, updatedAt };
+      },
+      true,
+    );
+  }
+
+  removeMember(
+    userId: string,
+    tripId: string,
+    memberId: string,
+    version: string,
+  ) {
+    return this.transactions.change(
+      userId,
+      tripId,
+      version,
+      async (database, updatedAt) => {
+        if (memberId === userId)
+          throw new BadRequestException({
+            code: 'OWNER_IMMUTABLE',
+            message: 'Владельца нельзя удалить из путешествия',
+          });
+        const member = await database.tripMember.findUnique({
+          where: { tripId_userId: { tripId, userId: memberId } },
+          select: { user: { select: { email: true } } },
+        });
+        if (!member) throw new NotFoundException('Участник не найден');
+        const result = await database.tripMember.deleteMany({
+          where: { tripId, userId: memberId },
+        });
+        if (result.count !== 1)
+          throw new NotFoundException('Участник не найден');
+        await database.tripInvitation.updateMany({
+          where: {
+            tripId,
+            email: member.user.email,
+            acceptedAt: null,
+            revokedAt: null,
+          },
+          data: { revokedAt: new Date() },
+        });
+        return { id: tripId, updatedAt };
+      },
+      true,
+    );
+  }
+
   private async invitation(
     database: Prisma.TransactionClient,
     token: string,
