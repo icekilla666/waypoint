@@ -6,6 +6,7 @@ import { validateEnvironment } from './config/environment';
 import { CitiesModule } from './cities/cities.module';
 import { TripsModule } from './trips/trips.module';
 import { ExpensesModule } from './expenses/expenses.module';
+import { SharingModule } from './sharing/sharing.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ExpensesModule } from './expenses/expenses.module';
     CitiesModule,
     TripsModule,
     ExpensesModule,
+    SharingModule,
   ],
 })
 export class AppModule {}

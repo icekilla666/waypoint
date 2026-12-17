@@ -24,7 +24,9 @@ export async function setup(context) {
   const emails = [`${prefix}-owner@example.com`, `${prefix}-other@example.com`];
   context.after(async () => {
     try {
-      await prisma.user.deleteMany({ where: { email: { in: emails } } });
+      await prisma.user.deleteMany({
+        where: { email: { startsWith: prefix } },
+      });
       await prisma.city.deleteMany({
         where: { providerId: { startsWith: prefix } },
       });
@@ -87,5 +89,5 @@ export async function setup(context) {
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-  return { input, prisma, cities, users, cookies, send };
+  return { input, prisma, cities, users, cookies, send, prefix };
 }
