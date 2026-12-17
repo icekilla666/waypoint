@@ -3,12 +3,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { AuthSwitchLink } from './auth-switch-link';
+import { authReturnPath } from '@/features/sharing/invitation-link';
 import { Input } from '@/components/ui/input';
 
 import { RegistrationError, registerUser } from './registration.api';
@@ -41,7 +42,9 @@ export function RegistrationForm() {
       setShowPassword(false);
       queryClient.clear();
       queryClient.setQueryData(currentUserKey, user);
-      router.replace('/trips');
+      router.replace(
+        authReturnPath(window.location.search, window.location.hash),
+      );
     },
     onError(error) {
       if (error instanceof RegistrationError && error.field) {
@@ -208,12 +211,12 @@ export function RegistrationForm() {
       </form>
       <p className="mt-7 text-center text-xs text-muted-foreground">
         Уже есть аккаунт{' '}
-        <Link
+        <AuthSwitchLink
           href="/login"
           className="ml-1 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           Войти
-        </Link>
+        </AuthSwitchLink>
       </p>
     </>
   );

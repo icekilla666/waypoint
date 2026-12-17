@@ -159,6 +159,7 @@ export async function deleteTrip(id: string, updatedAt: string) {
 }
 
 export const tripKeys = {
+  sharing: (id: string) => ['trips', 'sharing', id] as const,
   budget: (id: string) => ['trips', 'budget', id] as const,
   all: ['trips'] as const,
   list: (page: number) => ['trips', 'list', page] as const,
