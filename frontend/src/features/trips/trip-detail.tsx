@@ -20,6 +20,7 @@ import {
 import { getTrip, TripError, tripKeys } from './trips.api';
 import { useTripAuthError } from './use-trip-auth-error';
 import { DeleteTrip } from './delete-trip';
+import { canEditTrip, tripRoleLabels } from './trip-role';
 
 export function TripDetail({ id }: { id: string }) {
   const query = useQuery({
@@ -95,14 +96,22 @@ export function TripDetail({ id }: { id: string }) {
             План по дням
           </Link>
         </Button>
-        <Button asChild variant="ghost">
-          <Link href={`/trips/${trip.id}/edit`}>
-            <Pencil aria-hidden="true" />
-            Редактировать
-          </Link>
-        </Button>
-        <DeleteTrip trip={trip} onReload={() => void query.refetch()} />
+        {canEditTrip(trip.role) && (
+          <Button asChild variant="ghost">
+            <Link href={`/trips/${trip.id}/edit`}>
+              <Pencil aria-hidden="true" />
+              Редактировать
+            </Link>
+          </Button>
+        )}
+        {trip.role === 'OWNER' && (
+          <DeleteTrip trip={trip} onReload={() => void query.refetch()} />
+        )}
       </div>
+      <p className="mt-4 text-xs text-muted-foreground">
+        Ваша роль · {tripRoleLabels[trip.role]}
+        {trip.role === 'VIEWER' && ' · только просмотр'}
+      </p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-6">
           <CalendarDays

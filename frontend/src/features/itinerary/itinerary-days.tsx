@@ -46,6 +46,7 @@ const collisionDetection: CollisionDetection = (args) => {
 };
 
 function Day({
+  readOnly,
   date,
   number,
   activities,
@@ -54,6 +55,7 @@ function Day({
   onAdd,
   canAdd,
 }: {
+  readOnly: boolean;
   date: string;
   number: number;
   activities: Activity[];
@@ -64,7 +66,7 @@ function Day({
 }) {
   const { setNodeRef } = useDroppable({
     id: `day:${date}`,
-    disabled,
+    disabled: disabled || readOnly,
     data: { empty: activities.length === 0 },
   });
   const { active, over } = useDndContext();
@@ -92,20 +94,23 @@ function Day({
           Здесь пока нет планов
         </p>
       )}
-      <Button
-        variant="ghost"
-        className="mt-4 w-full"
-        disabled={disabled || Boolean(active) || !canAdd}
-        onClick={onAdd}
-      >
-        <Plus aria-hidden="true" />
-        Добавить мероприятие
-      </Button>
+      {!readOnly && (
+        <Button
+          variant="ghost"
+          className="mt-4 w-full"
+          disabled={disabled || Boolean(active) || !canAdd}
+          onClick={onAdd}
+        >
+          <Plus aria-hidden="true" />
+          Добавить мероприятие
+        </Button>
+      )}
     </section>
   );
 }
 
 export function ItineraryDays({
+  readOnly,
   trip,
   days,
   firstDay,
@@ -119,6 +124,7 @@ export function ItineraryDays({
   onMove,
   onDraggingChange,
 }: {
+  readOnly: boolean;
   trip: Itinerary;
   days: string[];
   firstDay: number;
@@ -231,6 +237,7 @@ export function ItineraryDays({
           const items = activities.filter((activity) => activity.date === date);
           return (
             <Day
+              readOnly={readOnly}
               key={date}
               date={date}
               number={firstDay + index + 1}
@@ -241,6 +248,7 @@ export function ItineraryDays({
             >
               {items.map((activity, index) => (
                 <ActivityCard
+                  readOnly={readOnly}
                   key={activity.id}
                   activity={activity}
                   pending={pending}

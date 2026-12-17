@@ -1,5 +1,7 @@
 'use client';
 
+import { tripRoleLabels } from './trip-role';
+
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -117,6 +119,9 @@ export function TripList() {
                   </h2>
                   <p className="mt-2 break-words text-xs leading-6 text-muted-foreground">
                     {trip.cities.map((city) => city.name).join(' → ')}
+                  </p>
+                  <p className="mt-2 text-[10px] font-semibold text-primary">
+                    {tripRoleLabels[trip.role]}
                   </p>
                   <dl className="mb-6 mt-5 space-y-3 text-xs">
                     <div>

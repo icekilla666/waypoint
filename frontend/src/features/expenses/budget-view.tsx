@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
+import { canEditTrip } from '@/features/trips/trip-role';
 import { formatMoney } from '@/lib/money';
 import { getBudget } from './budget.api';
 import { expenseCategories } from './expenses.api';
@@ -87,15 +88,17 @@ export function BudgetView({ id }: { id: string }) {
         <Button asChild>
           <Link href={`/trips/${id}/expenses`}>
             <Wallet aria-hidden="true" />
-            Внести расходы
+            {canEditTrip(summary.role) ? 'Внести расходы' : 'Список расходов'}
           </Link>
         </Button>
-        <Button asChild variant="ghost">
-          <Link href={`/trips/${id}/edit`}>
-            <Pencil aria-hidden="true" />
-            Изменить бюджет
-          </Link>
-        </Button>
+        {canEditTrip(summary.role) && (
+          <Button asChild variant="ghost">
+            <Link href={`/trips/${id}/edit`}>
+              <Pencil aria-hidden="true" />
+              Изменить бюджет
+            </Link>
+          </Button>
+        )}
         <Button
           variant="ghost"
           disabled={query.isFetching}

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import type { Activity } from './itinerary.api';
 
 export function ActivityCard({
+  readOnly,
   activity,
   pending,
   dragging,
@@ -26,6 +27,7 @@ export function ActivityCard({
   onEarlier,
   onLater,
 }: {
+  readOnly: boolean;
   activity: Activity;
   pending: boolean;
   dragging: boolean;
@@ -45,7 +47,7 @@ export function ActivityCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: activity.id, disabled: pending });
+  } = useSortable({ id: activity.id, disabled: pending || readOnly });
   return (
     <li
       ref={setNodeRef}
@@ -57,18 +59,20 @@ export function ActivityCard({
       className="rounded-xl border border-border bg-card p-4 motion-reduce:!transition-none"
     >
       <div className="flex items-start gap-2">
-        <Button
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          variant="ghost"
-          size="icon"
-          disabled={pending}
-          className="-ml-2 -mt-2 shrink-0 touch-none cursor-grab active:cursor-grabbing"
-          aria-label={`Переместить ${activity.title}`}
-        >
-          <GripVertical aria-hidden="true" />
-        </Button>
+        {!readOnly && (
+          <Button
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            variant="ghost"
+            size="icon"
+            disabled={pending}
+            className="-ml-2 -mt-2 shrink-0 touch-none cursor-grab active:cursor-grabbing"
+            aria-label={`Переместить ${activity.title}`}
+          >
+            <GripVertical aria-hidden="true" />
+          </Button>
+        )}
         <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
           <Clock3 className="size-3.5" aria-hidden="true" />
           {activity.startTime ?? 'Время не указано'}
@@ -82,46 +86,48 @@ export function ActivityCard({
           {activity.notes}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap justify-end gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={pending || dragging || !onEarlier}
-          aria-label={`Переместить ${activity.title} выше`}
-          onClick={onEarlier}
-        >
-          <ArrowUp aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={pending || dragging || !onLater}
-          aria-label={`Переместить ${activity.title} ниже`}
-          onClick={onLater}
-        >
-          <ArrowDown aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={pending || dragging}
-          aria-label={`Изменить ${activity.title}`}
-          onClick={onEdit}
-        >
-          <Pencil aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-destructive"
-          disabled={pending || dragging}
-          aria-label={`Удалить ${activity.title}`}
-          onClick={onAskDelete}
-        >
-          <Trash2 aria-hidden="true" />
-        </Button>
-      </div>
-      {deleting && (
+      {!readOnly && (
+        <div className="mt-3 flex flex-wrap justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={pending || dragging || !onEarlier}
+            aria-label={`Переместить ${activity.title} выше`}
+            onClick={onEarlier}
+          >
+            <ArrowUp aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={pending || dragging || !onLater}
+            aria-label={`Переместить ${activity.title} ниже`}
+            onClick={onLater}
+          >
+            <ArrowDown aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={pending || dragging}
+            aria-label={`Изменить ${activity.title}`}
+            onClick={onEdit}
+          >
+            <Pencil aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive"
+            disabled={pending || dragging}
+            aria-label={`Удалить ${activity.title}`}
+            onClick={onAskDelete}
+          >
+            <Trash2 aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+      {deleting && !readOnly && (
         <div className="mt-3 border-t border-border pt-3">
           <p className="text-xs leading-5">
             Удалить мероприятие и заметку без возможности восстановления

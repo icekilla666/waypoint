@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { requestTrip, TripError } from '@/features/trips/trips.api';
+import { tripRoleSchema } from '@/features/trips/trip-role';
 
 export const expenseCategories = {
   TRANSPORT: 'Транспорт',
@@ -31,6 +32,7 @@ const expenseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 const expensePageSchema = z.object({
+  role: tripRoleSchema,
   id: z.uuid(),
   title: z.string(),
   currency: z.enum(['RUB', 'USD', 'EUR']),

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { requestTrip, TripError } from '@/features/trips/trips.api';
+import { tripRoleSchema } from '@/features/trips/trip-role';
 import { expenseCategorySchema } from './expenses.api';
 
 const amount = z
@@ -21,6 +22,7 @@ const categorySchema = z.object({
   actualTotal: amount,
 });
 const summarySchema = z.object({
+  role: tripRoleSchema,
   id: z.uuid(),
   title: z.string(),
   currency: z.enum(['RUB', 'USD', 'EUR']),

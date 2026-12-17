@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { formatTripBudget } from '@/features/trips/trip.format';
 import { tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
+import { canEditTrip } from '@/features/trips/trip-role';
 import { ExpenseCard } from './expense-card';
 import { ExpenseForm } from './expense-form';
 import {
@@ -97,6 +98,7 @@ export function ExpensesView({ id }: { id: string }) {
       </section>
     );
   const trip = query.data;
+  const readOnly = !canEditTrip(trip.role);
   const busy = mutation.isPending || query.isFetching;
   function open(expense?: Expense) {
     mutation.reset();
@@ -118,13 +120,15 @@ export function ExpensesView({ id }: { id: string }) {
         <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
           Расходы
         </h1>
-        <Button
-          disabled={busy || Boolean(editor) || trip.total >= 1000}
-          onClick={() => open()}
-        >
-          <Plus aria-hidden="true" />
-          Добавить расход
-        </Button>
+        {!readOnly && (
+          <Button
+            disabled={busy || Boolean(editor) || trip.total >= 1000}
+            onClick={() => open()}
+          >
+            <Plus aria-hidden="true" />
+            Добавить расход
+          </Button>
+        )}
       </div>
       <Button asChild variant="ghost" className="mt-5">
         <Link href={`/trips/${id}/budget`}>
@@ -147,7 +151,12 @@ export function ExpensesView({ id }: { id: string }) {
           </p>
         </div>
       </div>
-      {editor && (
+      {readOnly && (
+        <p className="mt-5 text-xs text-muted-foreground">
+          Роль Viewer · расходы доступны только для просмотра
+        </p>
+      )}
+      {editor && !readOnly && (
         <section
           aria-labelledby="expense-form-heading"
           className="mt-7 rounded-2xl border border-border bg-card p-5 sm:p-8"
@@ -209,6 +218,7 @@ export function ExpensesView({ id }: { id: string }) {
         <ul className="mt-4 space-y-4">
           {trip.items.map((expense) => (
             <ExpenseCard
+              readOnly={readOnly}
               key={expense.id}
               expense={expense}
               currency={trip.currency}

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
+import { canEditTrip } from '@/features/trips/trip-role';
 import { ActivityForm } from './activity-form';
 import { ItineraryDays } from './itinerary-days';
 import {
@@ -67,6 +68,7 @@ export function ItineraryBoard({
   onReload: () => void;
 }) {
   const client = useQueryClient();
+  const readOnly = !canEditTrip(trip.role);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [editor, setEditor] = useState<{
@@ -187,7 +189,9 @@ export function ItineraryBoard({
         </div>
       )}
       <p className="mt-2 text-xs leading-6 text-muted-foreground">
-        Перетаскивайте за ручку или используйте пробел и стрелки на клавиатуре
+        {readOnly
+          ? 'Роль Viewer · план доступен только для просмотра'
+          : 'Перетаскивайте за ручку или используйте пробел и стрелки на клавиатуре'}
       </p>
       {mutation.isPending && (
         <p role="status" className="mt-4 text-xs text-primary">
@@ -200,6 +204,7 @@ export function ItineraryBoard({
         </p>
       )}
       <ItineraryDays
+        readOnly={readOnly}
         trip={trip}
         days={days}
         firstDay={firstDay}
@@ -236,7 +241,7 @@ export function ItineraryBoard({
           }
         }}
       />
-      {editor && (
+      {editor && !readOnly && (
         <ActivityDialog
           pending={mutation.isPending}
           editing={Boolean(editor.activity)}

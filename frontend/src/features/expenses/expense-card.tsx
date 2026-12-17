@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/money';
 import { expenseCategories, type Expense } from './expenses.api';
 
 export function ExpenseCard({
+  readOnly,
   expense,
   currency,
   disabled,
@@ -18,6 +19,7 @@ export function ExpenseCard({
   onCancelDelete,
   onDelete,
 }: {
+  readOnly: boolean;
   expense: Expense;
   currency: string;
   disabled: boolean;
@@ -44,27 +46,29 @@ export function ExpenseCard({
               : formatTripDate(expense.date)}
           </p>
         </div>
-        <div className="flex gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={disabled}
-            aria-label={`Изменить расход ${expense.title}`}
-            onClick={onEdit}
-          >
-            <Pencil aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-destructive"
-            disabled={disabled}
-            aria-label={`Удалить расход ${expense.title}`}
-            onClick={onAskDelete}
-          >
-            <Trash2 aria-hidden="true" />
-          </Button>
-        </div>
+        {!readOnly && (
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={disabled}
+              aria-label={`Изменить расход ${expense.title}`}
+              onClick={onEdit}
+            >
+              <Pencil aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-destructive"
+              disabled={disabled}
+              aria-label={`Удалить расход ${expense.title}`}
+              onClick={onAskDelete}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          </div>
+        )}
       </div>
       <dl className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
@@ -89,7 +93,7 @@ export function ExpenseCard({
           {expense.notes}
         </p>
       )}
-      {deleting && (
+      {deleting && !readOnly && (
         <div className="mt-5 border-t border-border pt-4">
           <p className="text-xs leading-6">
             Удалить расход и заметку без возможности восстановления

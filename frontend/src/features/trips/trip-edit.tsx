@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { getTrip, TripError, tripKeys } from './trips.api';
 import { TripForm } from './trip-form';
+import { canEditTrip } from './trip-role';
 import { useTripAuthError } from './use-trip-auth-error';
 
 export function TripEdit({ id }: { id: string }) {
@@ -49,6 +50,20 @@ export function TripEdit({ id }: { id: string }) {
       </section>
     );
   const trip = query.data;
+  if (!canEditTrip(trip.role))
+    return (
+      <section className="mx-auto max-w-5xl px-6 py-12">
+        <h1 className="font-display text-3xl">
+          Путешествие доступно только для просмотра
+        </h1>
+        <p className="mt-4 text-sm leading-7 text-muted-foreground">
+          Для изменения планов владелец должен назначить вам роль Editor
+        </p>
+        <Button asChild className="mt-6">
+          <Link href={`/trips/${id}`}>К путешествию</Link>
+        </Button>
+      </section>
+    );
   return (
     <section className="mx-auto max-w-5xl px-6 py-12 sm:py-18">
       <Link

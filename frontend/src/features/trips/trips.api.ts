@@ -2,8 +2,10 @@ import { z } from 'zod';
 
 import { citySchema } from '@/features/cities/cities.api';
 import type { TripFormValues } from './trip.schema';
+import { tripRoleSchema } from './trip-role';
 
 export const tripSchema = z.object({
+  role: tripRoleSchema,
   id: z.uuid(),
   title: z.string(),
   startDate: z.iso.date(),
@@ -67,23 +69,27 @@ export async function requestTrip(
       .object({ code: z.string() })
       .safeParse(await response.json().catch(() => null));
     const message =
-      error.success && error.data.code === 'EXPENSE_CURRENCY_LOCKED'
-        ? 'Валюту нельзя изменить, пока в путешествии есть расходы'
-        : error.success && error.data.code === 'EXPENSE_LIMIT'
-          ? 'Можно добавить до 1000 расходов в путешествие'
-          : error.success && error.data.code === 'ACTIVITIES_OUTSIDE_DATES'
-            ? 'Сначала перенесите или удалите мероприятия за пределами выбранных дат'
-            : response.status === 401
-              ? 'Войдите в аккаунт'
-              : response.status === 409
-                ? 'Путешествие уже изменено, загрузите актуальные данные'
-                : response.status === 404
-                  ? 'Путешествие не найдено'
-                  : response.status === 400
-                    ? 'Проверьте даты, бюджет и выбранные города'
-                    : response.status === 403
-                      ? 'Запрос отклонён, обновите страницу и попробуйте снова'
-                      : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
+      error.success && error.data.code === 'TRIP_READ_ONLY'
+        ? 'Путешествие доступно только для просмотра'
+        : error.success && error.data.code === 'TRIP_OWNER_REQUIRED'
+          ? 'Это действие доступно только владельцу путешествия'
+          : error.success && error.data.code === 'EXPENSE_CURRENCY_LOCKED'
+            ? 'Валюту нельзя изменить, пока в путешествии есть расходы'
+            : error.success && error.data.code === 'EXPENSE_LIMIT'
+              ? 'Можно добавить до 1000 расходов в путешествие'
+              : error.success && error.data.code === 'ACTIVITIES_OUTSIDE_DATES'
+                ? 'Сначала перенесите или удалите мероприятия за пределами выбранных дат'
+                : response.status === 401
+                  ? 'Войдите в аккаунт'
+                  : response.status === 409
+                    ? 'Путешествие уже изменено, загрузите актуальные данные'
+                    : response.status === 404
+                      ? 'Путешествие не найдено'
+                      : response.status === 400
+                        ? 'Проверьте даты, бюджет и выбранные города'
+                        : response.status === 403
+                          ? 'Запрос отклонён, обновите страницу и попробуйте снова'
+                          : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
     throw new TripError(
       message,
       response.status,

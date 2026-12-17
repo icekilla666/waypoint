@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { requestTrip, TripError } from '@/features/trips/trips.api';
+import { tripRoleSchema } from '@/features/trips/trip-role';
 
 const activitySchema = z.object({
   id: z.uuid(),
@@ -12,6 +13,7 @@ const activitySchema = z.object({
   position: z.number().int(),
 });
 const itinerarySchema = z.object({
+  role: tripRoleSchema,
   id: z.uuid(),
   title: z.string(),
   startDate: z.iso.date(),
