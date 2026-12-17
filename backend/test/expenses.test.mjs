@@ -27,6 +27,7 @@ test('новая поездка возвращает пустые расходы
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), {
     id: trip.id,
+    role: 'OWNER',
     title: trip.title,
     currency: trip.currency,
     budget: trip.budget,

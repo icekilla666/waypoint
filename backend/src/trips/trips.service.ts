@@ -10,6 +10,7 @@ import { Prisma } from '../generated/prisma/client';
 import { presentTrip, tripSelect } from './trip.presenter';
 import type { TripInput, TripUpdateInput } from './trip.schema';
 import { TripTransactionService } from './trip-transaction.service';
+import { tripAccessWhere } from './trip-access';
 
 @Injectable()
 export class TripsService {
@@ -46,7 +47,7 @@ export class TripsService {
           },
           select: tripSelect,
         });
-        return presentTrip(trip);
+        return presentTrip(trip, ownerId);
       }),
     );
   }
@@ -56,26 +57,31 @@ export class TripsService {
       const pageSize = 12;
       const [trips, total] = await this.prisma.$transaction([
         this.prisma.trip.findMany({
-          where: { ownerId },
+          where: tripAccessWhere(ownerId),
           select: tripSelect,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           skip: (page - 1) * pageSize,
           take: pageSize,
         }),
-        this.prisma.trip.count({ where: { ownerId } }),
+        this.prisma.trip.count({ where: tripAccessWhere(ownerId) }),
       ]);
-      return { items: trips.map(presentTrip), total, page, pageSize };
+      return {
+        items: trips.map((trip) => presentTrip(trip, ownerId)),
+        total,
+        page,
+        pageSize,
+      };
     });
   }
 
   get(ownerId: string, id: string) {
     return this.transactions.execute(async () => {
       const trip = await this.prisma.trip.findFirst({
-        where: { id, ownerId },
+        where: { id, ...tripAccessWhere(ownerId) },
         select: tripSelect,
       });
       if (!trip) throw new NotFoundException('Путешествие не найдено');
-      return presentTrip(trip);
+      return presentTrip(trip, ownerId);
     });
   }
 
@@ -142,7 +148,7 @@ export class TripsService {
           where: { id },
           select: tripSelect,
         });
-        return presentTrip(trip);
+        return presentTrip(trip, ownerId);
       },
     );
   }
@@ -155,6 +161,7 @@ export class TripsService {
       async (database) => {
         await database.trip.delete({ where: { id } });
       },
+      true,
     );
   }
 }

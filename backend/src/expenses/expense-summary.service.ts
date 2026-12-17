@@ -3,6 +3,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { TripTransactionService } from '../trips/trip-transaction.service';
+import {
+  tripAccessSelect,
+  tripAccessWhere,
+  tripRole,
+} from '../trips/trip-access';
 
 @Injectable()
 export class ExpenseSummaryService {
@@ -16,8 +21,9 @@ export class ExpenseSummaryService {
       this.prisma.$transaction(
         async (database) => {
           const trip = await database.trip.findFirst({
-            where: { id: tripId, ownerId },
+            where: { id: tripId, ...tripAccessWhere(ownerId) },
             select: {
+              ...tripAccessSelect,
               id: true,
               title: true,
               currency: true,
@@ -62,7 +68,11 @@ export class ExpenseSummaryService {
               )
             : null;
           return {
-            ...trip,
+            id: trip.id,
+            title: trip.title,
+            currency: trip.currency,
+            updatedAt: trip.updatedAt,
+            role: tripRole(trip, ownerId),
             budget: trip.budget?.toFixed(2) ?? null,
             total: categories.reduce(
               (total, category) => total + category.count,

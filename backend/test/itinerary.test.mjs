@@ -26,6 +26,7 @@ test('новый план возвращает даты поездки и пус
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), {
     id: trip.id,
+    role: 'OWNER',
     title: trip.title,
     startDate: trip.startDate,
     endDate: trip.endDate,

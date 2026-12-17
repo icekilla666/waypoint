@@ -1,6 +1,8 @@
 import { Prisma } from '../generated/prisma/client';
+import { tripAccessSelect, tripRole } from './trip-access';
 
 export const itinerarySelect = {
+  ...tripAccessSelect,
   id: true,
   title: true,
   startDate: true,
@@ -22,9 +24,11 @@ export const itinerarySelect = {
 
 export function presentItinerary(
   trip: Prisma.TripGetPayload<{ select: typeof itinerarySelect }>,
+  userId: string,
 ) {
   return {
     id: trip.id,
+    role: tripRole(trip, userId),
     title: trip.title,
     startDate: trip.startDate.toISOString().slice(0, 10),
     endDate: trip.endDate.toISOString().slice(0, 10),

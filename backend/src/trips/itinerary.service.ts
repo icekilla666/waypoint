@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { TripTransactionService } from './trip-transaction.service';
+import { tripAccessWhere } from './trip-access';
 import { itinerarySelect, presentItinerary } from './itinerary.presenter';
 import type { ActivityInput, ItineraryOrderInput } from './itinerary.schema';
 
@@ -20,20 +21,25 @@ export class ItineraryService {
   get(ownerId: string, tripId: string) {
     return this.transactions.execute(async () => {
       const trip = await this.prisma.trip.findFirst({
-        where: { id: tripId, ownerId },
+        where: { id: tripId, ...tripAccessWhere(ownerId) },
         select: itinerarySelect,
       });
       if (!trip) throw new NotFoundException('Путешествие не найдено');
-      return presentItinerary(trip);
+      return presentItinerary(trip, ownerId);
     });
   }
 
-  private async snapshot(database: Prisma.TransactionClient, tripId: string) {
+  private async snapshot(
+    database: Prisma.TransactionClient,
+    tripId: string,
+    userId: string,
+  ) {
     return presentItinerary(
       await database.trip.findUniqueOrThrow({
         where: { id: tripId },
         select: itinerarySelect,
       }),
+      userId,
     );
   }
 
@@ -86,7 +92,7 @@ export class ItineraryService {
             position: await this.lastPosition(database, tripId, date),
           },
         });
-        return this.snapshot(database, tripId);
+        return this.snapshot(database, tripId, ownerId);
       },
     );
   }
@@ -117,7 +123,7 @@ export class ItineraryService {
                 : await this.lastPosition(database, tripId, date),
           },
         });
-        return this.snapshot(database, tripId);
+        return this.snapshot(database, tripId, ownerId);
       },
     );
   }
@@ -133,7 +139,7 @@ export class ItineraryService {
         });
         if (result.count !== 1)
           throw new NotFoundException('Мероприятие не найдено');
-        return this.snapshot(database, tripId);
+        return this.snapshot(database, tripId, ownerId);
       },
     );
   }
@@ -185,7 +191,7 @@ export class ItineraryService {
           WHERE activity.id = ordering.id AND activity.trip_id = ${tripId}::uuid
         `;
         }
-        return this.snapshot(database, tripId);
+        return this.snapshot(database, tripId, ownerId);
       },
     );
   }

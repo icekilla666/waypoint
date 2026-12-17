@@ -9,6 +9,12 @@ import {
 
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
+import {
+  requireTripWrite,
+  tripAccessSelect,
+  tripAccessWhere,
+  tripRole,
+} from './trip-access';
 
 @Injectable()
 export class TripTransactionService {
@@ -33,21 +39,23 @@ export class TripTransactionService {
   }
 
   change<T>(
-    ownerId: string,
+    userId: string,
     id: string,
     version: string,
     operation: (
       database: Prisma.TransactionClient,
       updatedAt: Date,
     ) => Promise<T>,
+    ownerOnly = false,
   ) {
     return this.execute(() =>
       this.prisma.$transaction(async (database) => {
         const trip = await database.trip.findFirst({
-          where: { id, ownerId },
-          select: { updatedAt: true },
+          where: { id, ...tripAccessWhere(userId) },
+          select: { updatedAt: true, ...tripAccessSelect },
         });
         if (!trip) throw new NotFoundException('Путешествие не найдено');
+        requireTripWrite(tripRole(trip, userId), ownerOnly);
         if (trip.updatedAt.getTime() !== new Date(version).getTime())
           throw new ConflictException(
             'Путешествие уже изменено, загрузите актуальные данные',
@@ -56,13 +64,19 @@ export class TripTransactionService {
           Math.max(Date.now(), trip.updatedAt.getTime() + 1),
         );
         const changed = await database.trip.updateMany({
-          where: { id, ownerId, updatedAt: trip.updatedAt },
+          where: { id, updatedAt: trip.updatedAt },
           data: { updatedAt },
         });
         if (changed.count !== 1)
           throw new ConflictException(
             'Путешествие уже изменено или удалено, обновите страницу',
           );
+        const current = await database.trip.findFirst({
+          where: { id, ...tripAccessWhere(userId) },
+          select: tripAccessSelect,
+        });
+        if (!current) throw new NotFoundException('Путешествие не найдено');
+        requireTripWrite(tripRole(current, userId), ownerOnly);
         return operation(database, updatedAt);
       }),
     );
