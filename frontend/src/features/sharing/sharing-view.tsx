@@ -14,7 +14,15 @@ import { registrationSchema } from '@/features/auth/registration.schema';
 import { tripRoleLabels } from '@/features/trips/trip-role';
 import { tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
-import { createInvitation, getSharing, revokeInvitation } from './sharing.api';
+import {
+  createInvitation,
+  getSharing,
+  revokeInvitation,
+  changeMemberRole,
+  removeMember,
+} from './sharing.api';
+import { MemberControls } from './member-controls';
+import { RemoveMemberDialog } from './remove-member-dialog';
 
 const schema = z.object({
   email: registrationSchema.shape.email,
@@ -29,6 +37,12 @@ export function SharingView({ id }: { id: string }) {
     email: string;
   } | null>(null);
   const [copyMessage, setCopyMessage] = useState('');
+  const [removing, setRemoving] = useState<{
+    id: string;
+    name: string;
+    email: string | null;
+    version: string;
+  } | null>(null);
   const linkInput = useRef<HTMLInputElement>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -46,6 +60,31 @@ export function SharingView({ id }: { id: string }) {
     await client.cancelQueries({ queryKey: tripKeys.all });
     await client.invalidateQueries({ queryKey: tripKeys.all });
   }
+  const manage = useMutation({
+    mutationFn: (
+      command:
+        | {
+            type: 'role';
+            memberId: string;
+            role: 'EDITOR' | 'VIEWER';
+            version: string;
+          }
+        | { type: 'remove'; memberId: string; version: string },
+    ) =>
+      command.type === 'role'
+        ? changeMemberRole(
+            { id, updatedAt: command.version },
+            command.memberId,
+            command.role,
+          )
+        : removeMember({ id, updatedAt: command.version }, command.memberId),
+    retry: false,
+    async onSuccess() {
+      setRemoving(null);
+      setGenerated(null);
+      await refresh();
+    },
+  });
   const create = useMutation({
     mutationFn: ({ input, version }: { input: Values; version: string }) =>
       createInvitation({ id, updatedAt: version }, input),
@@ -75,7 +114,7 @@ export function SharingView({ id }: { id: string }) {
       await refresh();
     },
   });
-  useTripAuthError(query.error ?? create.error ?? revoke.error);
+  useTripAuthError(query.error ?? create.error ?? revoke.error ?? manage.error);
   if (query.isPending)
     return (
       <p
@@ -102,8 +141,12 @@ export function SharingView({ id }: { id: string }) {
       </section>
     );
   const trip = query.data;
-  const busy = query.isFetching || create.isPending || revoke.isPending;
-  const error = create.error ?? revoke.error;
+  const busy =
+    query.isFetching ||
+    create.isPending ||
+    revoke.isPending ||
+    manage.isPending;
+  const error = create.error ?? revoke.error ?? manage.error;
   return (
     <section className="mx-auto max-w-5xl px-6 py-12 sm:py-18">
       <Link
@@ -141,6 +184,7 @@ export function SharingView({ id }: { id: string }) {
               setGenerated(null);
               create.reset();
               revoke.reset();
+              manage.reset();
               create.mutate({ input, version: trip.updatedAt });
             })}
           >
@@ -253,7 +297,7 @@ export function SharingView({ id }: { id: string }) {
           )}
         </section>
       )}
-      {error && (
+      {error && !removing && (
         <div className="mt-5 space-y-3 rounded-xl bg-destructive/5 p-4">
           <p role="alert" className="text-xs leading-6 text-destructive">
             {error.message}
@@ -263,6 +307,7 @@ export function SharingView({ id }: { id: string }) {
             onClick={() => {
               create.reset();
               revoke.reset();
+              manage.reset();
               setGenerated(null);
               void query.refetch();
             }}
@@ -292,9 +337,40 @@ export function SharingView({ id }: { id: string }) {
                   </p>
                 )}
               </div>
-              <span className="rounded-full bg-secondary px-3 py-1 text-[10px] font-semibold text-primary">
-                {tripRoleLabels[member.role]}
-              </span>
+              {trip.role === 'OWNER' && member.role !== 'OWNER' ? (
+                <MemberControls
+                  id={member.id}
+                  name={member.name}
+                  role={member.role}
+                  disabled={busy}
+                  onChange={(role) => {
+                    create.reset();
+                    revoke.reset();
+                    manage.reset();
+                    manage.mutate({
+                      type: 'role',
+                      memberId: member.id,
+                      role,
+                      version: trip.updatedAt,
+                    });
+                  }}
+                  onRemove={() => {
+                    create.reset();
+                    revoke.reset();
+                    manage.reset();
+                    setRemoving({
+                      id: member.id,
+                      name: member.name,
+                      email: member.email,
+                      version: trip.updatedAt,
+                    });
+                  }}
+                />
+              ) : (
+                <span className="rounded-full bg-secondary px-3 py-1 text-[10px] font-semibold text-primary">
+                  {tripRoleLabels[member.role]}
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -340,6 +416,7 @@ export function SharingView({ id }: { id: string }) {
                     onClick={() => {
                       create.reset();
                       revoke.reset();
+                      manage.reset();
                       revoke.mutate({
                         invitationId: invitation.id,
                         version: trip.updatedAt,
@@ -357,6 +434,43 @@ export function SharingView({ id }: { id: string }) {
             </p>
           )}
         </section>
+      )}
+      {manage.isPending && !removing && (
+        <p role="status" className="mt-4 text-xs text-muted-foreground">
+          Обновляем доступ участника
+        </p>
+      )}
+      {manage.isSuccess && (
+        <p role="status" className="mt-4 text-xs text-primary">
+          {manage.variables.type === 'role'
+            ? 'Роль участника изменена'
+            : 'Доступ участника отозван'}
+        </p>
+      )}
+      {removing && (
+        <RemoveMemberDialog
+          name={removing.name}
+          email={removing.email}
+          pending={manage.isPending}
+          error={manage.error}
+          onClose={() => {
+            setRemoving(null);
+            manage.reset();
+          }}
+          onReload={() => {
+            setRemoving(null);
+            manage.reset();
+            setGenerated(null);
+            void query.refetch();
+          }}
+          onConfirm={() =>
+            manage.mutate({
+              type: 'remove',
+              memberId: removing.id,
+              version: removing.version,
+            })
+          }
+        />
       )}
     </section>
   );
