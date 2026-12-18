@@ -13,6 +13,7 @@ const environmentSchema = z.object({
     .transform((value) => new URL(value).origin),
   JWT_SECRET: z.string().min(32),
   GEOAPIFY_API_KEY: z.string().trim().optional(),
+  OPENTRIPMAP_API_KEY: z.string().trim().optional(),
 });
 
 export function validateEnvironment(values: Record<string, unknown>) {
