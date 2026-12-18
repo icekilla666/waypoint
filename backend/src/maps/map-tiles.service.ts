@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Environment } from '../config/environment';
 import { PrismaService } from '../database/prisma.service';
 import { GeoapifyRateService } from '../geoapify/geoapify-rate.service';
-import { readGeoapifyResponse } from '../geoapify/read-response';
+import { readResponse } from '../common/read-response';
 import { tripAccessWhere } from '../trips/trip-access';
 import { TripTransactionService } from '../trips/trip-transaction.service';
 import type { TileCoordinates } from './map.schema';
@@ -111,7 +111,7 @@ export class MapTilesService {
       throw new ServiceUnavailableException('Карта временно недоступна');
     }
     try {
-      const bytes = await readGeoapifyResponse(response, 512 * 1024);
+      const bytes = await readResponse(response, 512 * 1024);
       if (
         !bytes
           .subarray(0, 8)

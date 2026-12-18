@@ -10,7 +10,7 @@ import type { Environment } from '../config/environment';
 import { PrismaService } from '../database/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
 import { GeoapifyRateService } from '../geoapify/geoapify-rate.service';
-import { readGeoapifyResponse } from '../geoapify/read-response';
+import { readResponse } from '../common/read-response';
 import {
   citySelect,
   providerCitySchema,
@@ -89,7 +89,7 @@ export class CitiesService {
         'Поиск городов временно недоступен',
       );
     const parsed = providerResponseSchema.safeParse(
-      await readGeoapifyResponse(response, 1024 * 1024)
+      await readResponse(response, 1024 * 1024)
         .then((body) => JSON.parse(body.toString('utf8')) as unknown)
         .catch(() => null),
     );

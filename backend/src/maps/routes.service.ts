@@ -12,7 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Environment } from '../config/environment';
 import { PrismaService } from '../database/prisma.service';
 import { GeoapifyRateService } from '../geoapify/geoapify-rate.service';
-import { readGeoapifyResponse } from '../geoapify/read-response';
+import { readResponse } from '../common/read-response';
 import { tripAccessWhere } from '../trips/trip-access';
 import { TripTransactionService } from '../trips/trip-transaction.service';
 import {
@@ -178,7 +178,7 @@ export class RoutesService {
     let raw: unknown;
     try {
       raw = JSON.parse(
-        (await readGeoapifyResponse(response, 5 * 1024 * 1024)).toString(),
+        (await readResponse(response, 5 * 1024 * 1024)).toString(),
       );
     } catch {
       throw new ServiceUnavailableException('Не удалось получить маршрут');

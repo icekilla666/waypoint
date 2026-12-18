@@ -1,5 +1,7 @@
 import { Prisma } from '../generated/prisma/client';
 import { tripAccessSelect, tripRole } from './trip-access';
+import { placeSelect } from '../places/place.schema';
+import { presentPlace } from '../places/place.presenter';
 
 export const itinerarySelect = {
   ...tripAccessSelect,
@@ -18,6 +20,7 @@ export const itinerarySelect = {
       durationMinutes: true,
       notes: true,
       position: true,
+      place: { select: placeSelect },
     },
   },
 } satisfies Prisma.TripSelect;
@@ -35,6 +38,7 @@ export function presentItinerary(
     updatedAt: trip.updatedAt,
     activities: trip.activities.map((activity) => ({
       ...activity,
+      place: activity.place ? presentPlace(activity.place) : null,
       date: activity.date.toISOString().slice(0, 10),
     })),
   };

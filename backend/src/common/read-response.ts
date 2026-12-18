@@ -1,7 +1,4 @@
-export async function readGeoapifyResponse(
-  response: Response,
-  maxBytes: number,
-) {
+export async function readResponse(response: Response, maxBytes: number) {
   const length = Number(response.headers.get('content-length'));
   if (Number.isFinite(length) && length > maxBytes) {
     await response.body?.cancel();

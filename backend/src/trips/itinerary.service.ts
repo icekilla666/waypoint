@@ -10,6 +10,7 @@ import { TripTransactionService } from './trip-transaction.service';
 import { tripAccessWhere } from './trip-access';
 import { itinerarySelect, presentItinerary } from './itinerary.presenter';
 import type { ActivityInput, ItineraryOrderInput } from './itinerary.schema';
+import { placeDistance } from '../places/place-distance';
 
 @Injectable()
 export class ItineraryService {
@@ -70,6 +71,29 @@ export class ItineraryService {
     return (last._max.position ?? -1) + 1;
   }
 
+  private async checkPlace(
+    database: Prisma.TransactionClient,
+    tripId: string,
+    placeId: string | undefined,
+  ) {
+    if (!placeId) return;
+    const place = await database.place.findUnique({
+      where: { id: placeId },
+      select: { latitude: true, longitude: true },
+    });
+    const cities = await database.tripCity.findMany({
+      where: { tripId },
+      select: { city: { select: { latitude: true, longitude: true } } },
+    });
+    if (
+      !place ||
+      !cities.some(({ city }) => placeDistance(city, place) <= 10100)
+    )
+      throw new BadRequestException(
+        'Выберите место рядом с городом путешествия',
+      );
+  }
+
   create(ownerId: string, tripId: string, input: ActivityInput) {
     return this.transactions.change(
       ownerId,
@@ -77,6 +101,7 @@ export class ItineraryService {
       input.updatedAt,
       async (database) => {
         const date = await this.date(database, tripId, input.date);
+        await this.checkPlace(database, tripId, input.placeId);
         if ((await database.activity.count({ where: { tripId } })) >= 500)
           throw new BadRequestException(
             'Можно добавить до 500 мероприятий в путешествие',
@@ -89,6 +114,7 @@ export class ItineraryService {
             startTime: input.startTime,
             durationMinutes: input.durationMinutes,
             notes: input.notes,
+            placeId: input.placeId,
             position: await this.lastPosition(database, tripId, date),
           },
         });
@@ -109,6 +135,7 @@ export class ItineraryService {
         });
         if (!activity) throw new NotFoundException('Мероприятие не найдено');
         const date = await this.date(database, tripId, input.date);
+        await this.checkPlace(database, tripId, input.placeId);
         await database.activity.update({
           where: { id },
           data: {
@@ -117,6 +144,7 @@ export class ItineraryService {
             startTime: input.startTime,
             durationMinutes: input.durationMinutes,
             notes: input.notes,
+            placeId: input.placeId,
             position:
               date.getTime() === activity.date.getTime()
                 ? activity.position

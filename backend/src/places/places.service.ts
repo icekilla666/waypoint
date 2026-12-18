@@ -1,0 +1,145 @@
+import {
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../database/prisma.service';
+import { tripAccessWhere } from '../trips/trip-access';
+import { TripTransactionService } from '../trips/trip-transaction.service';
+import { placeDistance } from './place-distance';
+import { placeSelect, type PlaceSearch } from './place.schema';
+import { presentPlace } from './place.presenter';
+import { PlaceProviderService } from './place-provider.service';
+import { WikiService } from './wiki.service';
+import { wikipediaPage } from './wiki-source';
+
+type PlaceRecord = Prisma.PlaceGetPayload<{ select: typeof placeSelect }>;
+
+@Injectable()
+export class PlacesService {
+  private readonly pending = new Map<string, Promise<PlaceRecord>>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly transactions: TripTransactionService,
+    private readonly provider: PlaceProviderService,
+    private readonly wiki: WikiService,
+  ) {}
+
+  private city(userId: string, tripId: string, cityId: string) {
+    return this.transactions.execute(async () => {
+      const selected = await this.prisma.tripCity.findFirst({
+        where: { tripId, cityId, trip: tripAccessWhere(userId) },
+        select: {
+          city: {
+            select: { id: true, name: true, latitude: true, longitude: true },
+          },
+        },
+      });
+      if (!selected)
+        throw new NotFoundException('Город не найден в доступном путешествии');
+      return selected.city;
+    });
+  }
+
+  async search(userId: string, tripId: string, input: PlaceSearch) {
+    const city = await this.city(userId, tripId, input.cityId);
+    const results = await this.provider.search(city, input);
+    await this.city(userId, tripId, input.cityId);
+    return {
+      cityId: city.id,
+      radiusMeters: 10000,
+      items: results
+        .filter(
+          (place) =>
+            placeDistance(city, {
+              latitude: place.point.lat,
+              longitude: place.point.lon,
+            }) <= 10100,
+        )
+        .map((place) => ({
+          providerId: place.xid,
+          name: place.name,
+          kinds: place.kinds,
+          latitude: place.point.lat,
+          longitude: place.point.lon,
+          distanceMeters: place.dist ?? null,
+        })),
+    };
+  }
+
+  async details(
+    userId: string,
+    tripId: string,
+    cityId: string,
+    providerId: string,
+  ) {
+    const city = await this.city(userId, tripId, cityId);
+    const existing = await this.transactions.execute(() =>
+      this.prisma.place.findUnique({
+        where: { providerId },
+        select: placeSelect,
+      }),
+    );
+    let place: PlaceRecord;
+    if (existing && Date.now() - existing.fetchedAt.getTime() < 24 * 3600_000)
+      place = existing;
+    else {
+      const pending = this.pending.get(providerId);
+      if (pending) place = await pending;
+      else {
+        if (this.pending.size >= 16)
+          throw new HttpException(
+            'Загрузка мест временно ограничена, попробуйте позже',
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        const request = this.loadDetails(providerId).finally(() =>
+          this.pending.delete(providerId),
+        );
+        this.pending.set(providerId, request);
+        place = await request;
+      }
+    }
+    const current = await this.city(userId, tripId, cityId);
+    if (
+      placeDistance(city, place) > 10100 ||
+      placeDistance(current, place) > 10100
+    )
+      throw new NotFoundException('Место не найдено рядом с выбранным городом');
+    return presentPlace(place);
+  }
+
+  private async loadDetails(providerId: string) {
+    const detail = await this.provider.details(providerId);
+    const wiki = await this.wiki.enrich(detail.wikipedia);
+    const data = {
+      name: detail.name,
+      kinds: detail.kinds,
+      latitude: detail.point.lat,
+      longitude: detail.point.lon,
+      description:
+        wiki.description ||
+        detail.wikipedia_extracts?.text?.trim().slice(0, 20000) ||
+        '',
+      descriptionUrl:
+        wiki.descriptionUrl ?? wikipediaPage(detail.wikipedia)?.url ?? null,
+      sourceUrl: `https://opentripmap.com/ru/card/${encodeURIComponent(providerId)}`,
+      imageUrl: wiki.image?.imageUrl ?? null,
+      imageAuthor: wiki.image?.imageAuthor ?? null,
+      imageLicense: wiki.image?.imageLicense ?? null,
+      imageLicenseUrl: wiki.image?.imageLicenseUrl ?? null,
+      imageSourceUrl: wiki.image?.imageSourceUrl ?? null,
+      fetchedAt: new Date(),
+    };
+    return this.transactions.execute(() =>
+      this.prisma.place.upsert({
+        where: { providerId },
+        create: { providerId, ...data },
+        update: data,
+        select: placeSelect,
+      }),
+    );
+  }
+}

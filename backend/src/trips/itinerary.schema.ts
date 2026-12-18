@@ -11,6 +11,7 @@ export const activitySchema = z.strictObject({
   durationMinutes: z.number().int().min(1).max(1440).nullable().default(null),
   notes: z.string().trim().max(5000).default(''),
   updatedAt: z.iso.datetime(),
+  placeId: z.uuid().optional(),
 });
 
 export const activityDeleteSchema = z.strictObject({
