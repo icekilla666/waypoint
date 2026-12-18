@@ -6,8 +6,8 @@ export const citySchema = z.object({
   country: z.string().nullable(),
   countryCode: z.string().nullable(),
   region: z.string().nullable(),
-  latitude: z.number(),
-  longitude: z.number(),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
 });
 export type City = z.infer<typeof citySchema>;
 

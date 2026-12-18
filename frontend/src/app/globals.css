@@ -1,6 +1,7 @@
 @import '@fontsource-variable/manrope';
 @import '@fontsource-variable/playfair-display';
 @import '@fontsource-variable/playfair-display/wght-italic.css';
+@import 'leaflet/dist/leaflet.css';
 @import 'tailwindcss';
 
 @theme inline {
@@ -19,6 +20,24 @@
   --color-destructive: #a43838;
   --font-sans: 'Manrope Variable', sans-serif;
   --font-display: 'Playfair Display Variable', Georgia, serif;
+}
+
+.waypoint-city-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  background: #315c4c;
+  color: #ffffff;
+  box-shadow: 0 2px 8px #222b2633;
+  font:
+    700 12px 'Manrope Variable',
+    sans-serif;
+}
+
+.leaflet-container {
+  font-family: 'Manrope Variable', sans-serif;
 }
 
 @layer base {

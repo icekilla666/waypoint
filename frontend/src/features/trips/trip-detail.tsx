@@ -9,6 +9,7 @@ import {
   Pencil,
   Wallet,
   Users,
+  Map,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -85,6 +86,12 @@ export function TripDetail({ id }: { id: string }) {
         {trip.title}
       </h1>
       <div className="mt-5 flex flex-wrap gap-3">
+        <Button asChild variant="ghost">
+          <Link href={`/trips/${id}/map`}>
+            <Map aria-hidden="true" />
+            Карта
+          </Link>
+        </Button>
         <Button asChild variant="ghost">
           <Link href={`/trips/${id}/sharing`}>
             <Users aria-hidden="true" />
