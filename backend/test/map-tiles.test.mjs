@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
+import { URL } from 'node:url';
 import { test } from 'node:test';
 import { setup } from './helpers/trips.mjs';
 
