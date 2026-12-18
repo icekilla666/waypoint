@@ -2,10 +2,12 @@
 
 import {
   AttributionControl,
+  Layer,
   Map,
   Marker,
   NavigationControl,
   Popup,
+  Source,
   useMap,
 } from '@vis.gl/react-maplibre';
 import * as maplibre from 'maplibre-gl';
@@ -13,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import type { City } from '@/features/cities/cities.api';
+import type { TripRoute } from './routes.api';
 
 maplibre.setWorkerUrl(
   new URL(
@@ -37,7 +40,26 @@ function cityBounds(cities: City[]): maplibre.LngLatBoundsLike {
   ];
 }
 
-function Viewport({ cities, focus }: { cities: City[]; focus: MapFocus }) {
+function routeBounds(route: TripRoute): maplibre.LngLatBoundsLike {
+  const bounds = new maplibre.LngLatBounds();
+  const lines =
+    route.geometry.type === 'LineString'
+      ? [route.geometry.coordinates]
+      : route.geometry.coordinates;
+  for (const line of lines)
+    for (const coordinate of line) bounds.extend(coordinate);
+  return bounds;
+}
+
+function Viewport({
+  cities,
+  focus,
+  route,
+}: {
+  cities: City[];
+  focus: MapFocus;
+  route?: TripRoute;
+}) {
   const { current: map } = useMap();
   useEffect(() => {
     if (!map) return;
@@ -48,13 +70,13 @@ function Viewport({ cities, focus }: { cities: City[]; focus: MapFocus }) {
         zoom: Math.max(11, map.getZoom()),
       });
     } else {
-      map.fitBounds(cityBounds(cities), {
+      map.fitBounds(route ? routeBounds(route) : cityBounds(cities), {
         padding: 32,
         maxZoom: 10,
         duration: 0,
       });
     }
-  }, [map, cities, focus]);
+  }, [map, cities, focus, route]);
   useEffect(() => {
     if (!map) return;
     const observer = new ResizeObserver(() => map.resize());
@@ -69,11 +91,13 @@ export function CityMap({
   cities,
   focus,
   onSelect,
+  route,
 }: {
   tripId: string;
   cities: City[];
   focus: MapFocus;
   onSelect: (id: string) => void;
+  route?: TripRoute;
 }) {
   const [mapError, setMapError] = useState(false);
   const [mapRevision, setMapRevision] = useState(0);
@@ -166,7 +190,31 @@ export function CityMap({
         >
           <NavigationControl position="top-left" showCompass={false} />
           <AttributionControl compact={false} />
-          <Viewport cities={cities} focus={focus} />
+          <Viewport cities={cities} focus={focus} route={route} />
+          {route && (
+            <Source
+              id="trip-route"
+              type="geojson"
+              data={{
+                type: 'Feature',
+                properties: {},
+                geometry: route.geometry,
+              }}
+            >
+              <Layer
+                id="trip-route-outline"
+                type="line"
+                layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                paint={{ 'line-color': '#ffffff', 'line-width': 8 }}
+              />
+              <Layer
+                id="trip-route-line"
+                type="line"
+                layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                paint={{ 'line-color': '#315c4c', 'line-width': 4 }}
+              />
+            </Source>
+          )}
           {cities.map((city, index) => (
             <Marker
               key={city.id}
