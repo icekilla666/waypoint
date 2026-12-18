@@ -5,11 +5,12 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { setTimeout } from 'node:timers/promises';
 
 import type { Environment } from '../config/environment';
 import { PrismaService } from '../database/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
+import { GeoapifyRateService } from '../geoapify/geoapify-rate.service';
+import { readGeoapifyResponse } from '../geoapify/read-response';
 import {
   citySelect,
   providerCitySchema,
@@ -25,11 +26,11 @@ export class CitiesService {
     { expiresAt: number; cities: CityResult[] }
   >();
   private readonly pending = new Map<string, Promise<CityResult[]>>();
-  private nextRequestAt = 0;
 
   constructor(
     private readonly config: ConfigService<Environment, true>,
     private readonly prisma: PrismaService,
+    private readonly rate: GeoapifyRateService,
   ) {}
 
   async search(query: string) {
@@ -60,14 +61,7 @@ export class CitiesService {
       throw new ServiceUnavailableException(
         'Поиск городов временно недоступен',
       );
-    const wait = Math.max(0, this.nextRequestAt - Date.now());
-    if (wait > 2_000)
-      throw new HttpException(
-        'Поиск занят, попробуйте немного позже',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    this.nextRequestAt = Date.now() + wait + 250;
-    if (wait) await setTimeout(wait);
+    await this.rate.wait();
     const url = new URL('https://api.geoapify.com/v1/geocode/autocomplete');
     url.search = new URLSearchParams({
       text: query,
@@ -95,7 +89,9 @@ export class CitiesService {
         'Поиск городов временно недоступен',
       );
     const parsed = providerResponseSchema.safeParse(
-      await response.json().catch(() => null),
+      await readGeoapifyResponse(response, 1024 * 1024)
+        .then((body) => JSON.parse(body.toString('utf8')) as unknown)
+        .catch(() => null),
     );
     if (!parsed.success)
       throw new ServiceUnavailableException(
