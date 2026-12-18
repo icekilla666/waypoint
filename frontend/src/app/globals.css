@@ -1,7 +1,7 @@
 @import '@fontsource-variable/manrope';
 @import '@fontsource-variable/playfair-display';
 @import '@fontsource-variable/playfair-display/wght-italic.css';
-@import 'leaflet/dist/leaflet.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
 @import 'tailwindcss';
 
 @theme inline {
@@ -23,6 +23,8 @@
 }
 
 .waypoint-city-marker {
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -36,8 +38,13 @@
     sans-serif;
 }
 
-.leaflet-container {
+.maplibregl-map {
   font-family: 'Manrope Variable', sans-serif;
+}
+
+.waypoint-city-marker:focus-visible {
+  outline: 2px solid #315c4c;
+  outline-offset: 3px;
 }
 
 @layer base {

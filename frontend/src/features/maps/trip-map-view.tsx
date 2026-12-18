@@ -130,7 +130,17 @@ export function TripMapView({ id }: { id: string }) {
       </div>
       {trip.cities.length ? (
         <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <CityMap tripId={id} cities={trip.cities} focus={focus} />
+          <CityMap
+            tripId={id}
+            cities={trip.cities}
+            focus={focus}
+            onSelect={(cityId) =>
+              setFocus((current) => ({
+                id: cityId,
+                revision: current.revision + 1,
+              }))
+            }
+          />
           <section
             aria-labelledby="map-cities-heading"
             className="min-w-0 rounded-2xl border border-border bg-card p-5"

@@ -1,49 +1,63 @@
 'use client';
 
-import { divIcon, latLngBounds, type Marker as LeafletMarker } from 'leaflet';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
-  MapContainer,
+  AttributionControl,
+  Map,
   Marker,
+  NavigationControl,
   Popup,
-  TileLayer,
   useMap,
-  ZoomControl,
-} from 'react-leaflet';
+} from '@vis.gl/react-maplibre';
+import * as maplibre from 'maplibre-gl';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import type { City } from '@/features/cities/cities.api';
 
+maplibre.setWorkerUrl(
+  new URL(
+    'maplibre-gl/dist/maplibre-gl-worker.mjs',
+    import.meta.url,
+  ).toString(),
+);
+maplibre.setMaxParallelImageRequests(4);
+
 export type MapFocus = { id: string | null; revision: number };
 
-function Viewport({
-  cities,
-  focus,
-  markers,
-}: {
-  cities: City[];
-  focus: MapFocus;
-  markers: RefObject<Map<string, LeafletMarker>>;
-}) {
-  const map = useMap();
+function cityBounds(cities: City[]): maplibre.LngLatBoundsLike {
+  return [
+    [
+      Math.min(...cities.map((city) => city.longitude)),
+      Math.min(...cities.map((city) => city.latitude)),
+    ],
+    [
+      Math.max(...cities.map((city) => city.longitude)),
+      Math.max(...cities.map((city) => city.latitude)),
+    ],
+  ];
+}
+
+function Viewport({ cities, focus }: { cities: City[]; focus: MapFocus }) {
+  const { current: map } = useMap();
   useEffect(() => {
+    if (!map) return;
     const city = cities.find((city) => city.id === focus.id);
     if (city) {
-      map.setView(
-        [city.latitude, city.longitude],
-        Math.max(11, map.getZoom()),
-        { animate: false },
-      );
-      markers.current.get(city.id)?.openPopup();
+      map.jumpTo({
+        center: [city.longitude, city.latitude],
+        zoom: Math.max(11, map.getZoom()),
+      });
     } else {
-      map.fitBounds(
-        latLngBounds(cities.map((city) => [city.latitude, city.longitude])),
-        { padding: [32, 32], maxZoom: 10, animate: false },
-      );
+      map.fitBounds(cityBounds(cities), {
+        padding: 32,
+        maxZoom: 10,
+        duration: 0,
+      });
     }
-  }, [map, cities, focus, markers]);
+  }, [map, cities, focus]);
   useEffect(() => {
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    if (!map) return;
+    const observer = new ResizeObserver(() => map.resize());
     observer.observe(map.getContainer());
     return () => observer.disconnect();
   }, [map]);
@@ -54,41 +68,66 @@ export function CityMap({
   tripId,
   cities,
   focus,
+  onSelect,
 }: {
   tripId: string;
   cities: City[];
   focus: MapFocus;
+  onSelect: (id: string) => void;
 }) {
-  const markers = useRef(new Map<string, LeafletMarker>());
-  const [tileError, setTileError] = useState(false);
-  const [tileRevision, setTileRevision] = useState(0);
-  const points = useMemo(
-    () =>
-      cities.map((city, index) => ({
-        city,
-        icon: divIcon({
-          className: 'waypoint-city-marker',
-          html: `<span>${index + 1}</span>`,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-          popupAnchor: [0, -18],
-        }),
-      })),
-    [cities],
+  const [mapError, setMapError] = useState(false);
+  const [mapRevision, setMapRevision] = useState(0);
+  const [dismissedRevision, setDismissedRevision] = useState<number | null>(
+    null,
   );
+  const style = useMemo<maplibre.StyleSpecification>(
+    () => ({
+      version: 8,
+      sources: {
+        basemap: {
+          type: 'raster',
+          tiles: [
+            `${window.location.origin}/api/trips/${encodeURIComponent(tripId)}/map/tiles/{z}/{x}/{y}`,
+          ],
+          tileSize: 256,
+          minzoom: 0,
+          maxzoom: 19,
+          bounds: [-180, -85.05, 180, 85.05],
+          attribution:
+            'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> | <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> | <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>',
+        },
+      },
+      layers: [
+        {
+          id: 'background',
+          type: 'background',
+          paint: { 'background-color': '#e3ede6' },
+        },
+        {
+          id: 'basemap',
+          type: 'raster',
+          source: 'basemap',
+          paint: { 'raster-fade-duration': 0 },
+        },
+      ],
+    }),
+    [tripId],
+  );
+  const selectedCity = cities.find((city) => city.id === focus.id);
   if (!cities.length) return null;
   return (
     <div>
-      {tileError && (
+      {mapError && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-destructive/5 p-4">
           <p role="alert" className="text-xs leading-6 text-destructive">
-            Не удалось загрузить часть карты, попробуйте повторить загрузку
+            Не удалось загрузить карту, проверьте соединение и поддержку WebGL в
+            браузере
           </p>
           <Button
             variant="ghost"
             onClick={() => {
-              setTileError(false);
-              setTileRevision((value) => value + 1);
+              setMapError(false);
+              setMapRevision((value) => value + 1);
             }}
           >
             Загрузить карту ещё раз
@@ -98,64 +137,75 @@ export function CityMap({
       <div
         role="region"
         aria-label="Карта выбранных городов"
-        className="relative isolate overflow-hidden rounded-2xl border border-border"
+        className="relative isolate h-[26rem] overflow-hidden rounded-2xl border border-border bg-secondary sm:h-[34rem] lg:h-[40rem]"
       >
-        <MapContainer
-          className="h-[26rem] w-full bg-secondary sm:h-[34rem] lg:h-[40rem]"
-          bounds={latLngBounds(
-            cities.map((city) => [city.latitude, city.longitude]),
-          )}
-          boundsOptions={{ padding: [32, 32], maxZoom: 10 }}
+        <Map
+          key={mapRevision}
+          mapLib={maplibre}
+          mapStyle={style}
+          initialViewState={{
+            bounds: cityBounds(cities),
+            fitBoundsOptions: { padding: 32, maxZoom: 10 },
+          }}
           minZoom={1}
           maxZoom={19}
-          maxBounds={[
-            [-85.05, -180],
-            [85.05, 180],
-          ]}
-          maxBoundsViscosity={1}
-          zoomControl={false}
-          scrollWheelZoom={false}
+          maxBounds={[-180, -85.05, 180, 85.05]}
+          renderWorldCopies={false}
+          scrollZoom={false}
+          dragRotate={false}
+          touchPitch={false}
+          attributionControl={false}
+          locale={{
+            'Map.Title': 'Карта путешествия',
+            'NavigationControl.ZoomIn': 'Приблизить',
+            'NavigationControl.ZoomOut': 'Отдалить',
+            'AttributionControl.ToggleAttribution': 'Источники карты',
+            'Popup.Close': 'Закрыть',
+          }}
+          onError={() => setMapError(true)}
         >
-          <ZoomControl
-            position="topleft"
-            zoomInTitle="Приблизить"
-            zoomOutTitle="Отдалить"
-          />
-          <TileLayer
-            key={tileRevision}
-            url={`/api/trips/${encodeURIComponent(tripId)}/map/tiles/{z}/{x}/{y}`}
-            maxZoom={19}
-            noWrap
-            keepBuffer={1}
-            updateWhenIdle
-            updateWhenZooming={false}
-            attribution={
-              'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> | <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> | <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>'
-            }
-            eventHandlers={{ tileerror: () => setTileError(true) }}
-          />
-          <Viewport cities={cities} focus={focus} markers={markers} />
-          {points.map(({ city, icon }) => (
+          <NavigationControl position="top-left" showCompass={false} />
+          <AttributionControl compact={false} />
+          <Viewport cities={cities} focus={focus} />
+          {cities.map((city, index) => (
             <Marker
               key={city.id}
-              position={[city.latitude, city.longitude]}
-              icon={icon}
-              title={city.name}
-              alt={city.name}
-              ref={(marker) => {
-                if (marker) markers.current.set(city.id, marker);
-                else markers.current.delete(city.id);
-              }}
+              longitude={city.longitude}
+              latitude={city.latitude}
+              anchor="center"
             >
-              <Popup>
-                <p className="break-words font-bold">{city.name}</p>
-                <p className="break-words text-xs">
-                  {[city.region, city.country].filter(Boolean).join(', ')}
-                </p>
-              </Popup>
+              <button
+                type="button"
+                className="waypoint-city-marker"
+                aria-label={`${index + 1} ${city.name}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelect(city.id);
+                }}
+              >
+                {index + 1}
+              </button>
             </Marker>
           ))}
-        </MapContainer>
+          {selectedCity && dismissedRevision !== focus.revision && (
+            <Popup
+              longitude={selectedCity.longitude}
+              latitude={selectedCity.latitude}
+              anchor="bottom"
+              offset={20}
+              focusAfterOpen={false}
+              closeOnClick={false}
+              onClose={() => setDismissedRevision(focus.revision)}
+            >
+              <p className="break-words pr-3 font-bold">{selectedCity.name}</p>
+              <p className="break-words text-xs">
+                {[selectedCity.region, selectedCity.country]
+                  .filter(Boolean)
+                  .join(', ')}
+              </p>
+            </Popup>
+          )}
+        </Map>
       </div>
     </div>
   );
