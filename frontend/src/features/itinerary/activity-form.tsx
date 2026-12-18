@@ -46,8 +46,9 @@ export function ActivityForm({
   onSubmit,
   onClose,
   onReload,
+  initialTitle,
 }: {
-  trip: Itinerary;
+  trip: Pick<Itinerary, 'startDate' | 'endDate'>;
   activity?: Activity;
   date: string;
   pending: boolean;
@@ -55,6 +56,7 @@ export function ActivityForm({
   onSubmit: (input: ActivityInput) => void;
   onClose: () => void;
   onReload: () => void;
+  initialTitle?: string;
 }) {
   const {
     register,
@@ -64,7 +66,7 @@ export function ActivityForm({
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      title: activity?.title ?? '',
+      title: activity?.title ?? initialTitle?.slice(0, 120) ?? '',
       date: activity?.date ?? date,
       startTime: activity?.startTime ?? '',
       durationMinutes: activity?.durationMinutes?.toString() ?? '',

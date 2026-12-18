@@ -67,6 +67,9 @@ export function ItineraryView({ id }: { id: string }) {
         Соберите свой маршрут из прогулок, встреч и мест, которые хочется
         увидеть
       </p>
+      <Button asChild variant="ghost" className="mt-4">
+        <Link href={`/trips/${id}/places`}>Найти достопримечательности</Link>
+      </Button>
       <ItineraryBoard trip={query.data} onReload={() => void query.refetch()} />
     </section>
   );

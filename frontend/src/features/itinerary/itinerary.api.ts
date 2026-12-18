@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { requestTrip, TripError } from '@/features/trips/trips.api';
 import { tripRoleSchema } from '@/features/trips/trip-role';
+import { placeSchema } from '@/features/places/places.api';
 
 const activitySchema = z.object({
   id: z.uuid(),
@@ -11,6 +12,7 @@ const activitySchema = z.object({
   durationMinutes: z.number().int().nullable(),
   notes: z.string(),
   position: z.number().int(),
+  place: placeSchema.nullable(),
 });
 const itinerarySchema = z.object({
   role: tripRoleSchema,
@@ -24,6 +26,7 @@ const itinerarySchema = z.object({
 export type Activity = z.infer<typeof activitySchema>;
 export type Itinerary = z.infer<typeof itinerarySchema>;
 export type ActivityInput = {
+  placeId?: string;
   title: string;
   date: string;
   startTime: string | null;

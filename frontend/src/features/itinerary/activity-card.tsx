@@ -81,6 +81,22 @@ export function ActivityCard({
         </div>
       </div>
       <h3 className="mt-3 break-words text-sm font-bold">{activity.title}</h3>
+      {activity.place && (
+        <div className="mt-3 space-y-1 text-[11px] leading-5 text-muted-foreground">
+          <a
+            href={activity.place.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="break-words font-semibold text-primary underline underline-offset-2"
+          >
+            {activity.place.name}
+          </a>
+          <p>
+            {activity.place.latitude.toFixed(5)},{' '}
+            {activity.place.longitude.toFixed(5)}
+          </p>
+        </div>
+      )}
       {activity.notes && (
         <p className="mt-3 whitespace-pre-wrap break-words text-xs leading-6 text-muted-foreground">
           {activity.notes}

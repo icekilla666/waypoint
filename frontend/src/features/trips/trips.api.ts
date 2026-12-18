@@ -41,6 +41,7 @@ export async function requestTrip(
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = body === undefined
     ? 'GET'
     : 'POST',
+  timeoutMs = 15_000,
 ) {
   let response: Response;
   try {
@@ -54,8 +55,8 @@ export async function requestTrip(
             body: JSON.stringify(body),
           }),
       signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(15_000)])
-        : AbortSignal.timeout(15_000),
+        ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
+        : AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
