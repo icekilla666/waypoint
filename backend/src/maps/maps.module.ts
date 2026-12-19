@@ -9,6 +9,7 @@ import { MapsController } from './maps.controller';
 import { RouteRateGuard } from './route-rate.guard';
 import { RoutesController } from './routes.controller';
 import { RoutesService } from './routes.service';
+import { RouteProviderService } from './route-provider.service';
 
 @Module({
   imports: [
@@ -19,6 +20,11 @@ import { RoutesService } from './routes.service';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 12 }]),
   ],
   controllers: [MapsController, RoutesController],
-  providers: [MapTilesService, RoutesService, RouteRateGuard],
+  providers: [
+    MapTilesService,
+    RoutesService,
+    RouteRateGuard,
+    RouteProviderService,
+  ],
 })
 export class MapsModule {}
