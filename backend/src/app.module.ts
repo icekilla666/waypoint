@@ -9,6 +9,7 @@ import { ExpensesModule } from './expenses/expenses.module';
 import { SharingModule } from './sharing/sharing.module';
 import { MapsModule } from './maps/maps.module';
 import { PlacesModule } from './places/places.module';
+import { FavoritesModule } from './favorites/favorites.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PlacesModule } from './places/places.module';
     SharingModule,
     MapsModule,
     PlacesModule,
+    FavoritesModule,
   ],
 })
 export class AppModule {}

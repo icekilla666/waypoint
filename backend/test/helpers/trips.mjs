@@ -89,5 +89,5 @@ export async function setup(context) {
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-  return { input, prisma, cities, users, cookies, send, prefix };
+  return { input, prisma, cities, users, cookies, send, prefix, base };
 }
