@@ -10,6 +10,8 @@ import { RouteRateGuard } from './route-rate.guard';
 import { RoutesController } from './routes.controller';
 import { RoutesService } from './routes.service';
 import { RouteProviderService } from './route-provider.service';
+import { DayMapsController } from './day-maps.controller';
+import { DayMapsService } from './day-maps.service';
 
 @Module({
   imports: [
@@ -19,12 +21,13 @@ import { RouteProviderService } from './route-provider.service';
     TripsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 12 }]),
   ],
-  controllers: [MapsController, RoutesController],
+  controllers: [MapsController, RoutesController, DayMapsController],
   providers: [
     MapTilesService,
     RoutesService,
     RouteRateGuard,
     RouteProviderService,
+    DayMapsService,
   ],
 })
 export class MapsModule {}
