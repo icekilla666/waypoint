@@ -21,6 +21,7 @@ import {
 } from '@dnd-kit/sortable';
 import { Plus } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
+import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
 import { formatTripDate } from '@/features/trips/trip.format';
@@ -46,6 +47,7 @@ const collisionDetection: CollisionDetection = (args) => {
 };
 
 function Day({
+  tripId,
   readOnly,
   date,
   number,
@@ -55,6 +57,7 @@ function Day({
   onAdd,
   canAdd,
 }: {
+  tripId: string;
   readOnly: boolean;
   date: string;
   number: number;
@@ -83,6 +86,12 @@ function Day({
         День {number}
       </p>
       <h2 className="mt-2 text-sm font-bold">{formatTripDate(date)}</h2>
+      <Link
+        href={`/trips/${tripId}/map?${new URLSearchParams({ date })}`}
+        className="mt-3 inline-block rounded text-xs font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        Маршрут дня
+      </Link>
       <SortableContext
         items={activities.map((activity) => activity.id)}
         strategy={verticalListSortingStrategy}
@@ -237,6 +246,7 @@ export function ItineraryDays({
           const items = activities.filter((activity) => activity.date === date);
           return (
             <Day
+              tripId={trip.id}
               readOnly={readOnly}
               key={date}
               date={date}

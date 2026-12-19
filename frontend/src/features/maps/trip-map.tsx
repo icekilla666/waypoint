@@ -14,7 +14,7 @@ import * as maplibre from 'maplibre-gl';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import type { City } from '@/features/cities/cities.api';
+import type { MapPoint } from './map-points';
 import type { TripRoute } from './routes.api';
 
 maplibre.setWorkerUrl(
@@ -27,20 +27,22 @@ maplibre.setMaxParallelImageRequests(4);
 
 export type MapFocus = { id: string | null; revision: number };
 
-function cityBounds(cities: City[]): maplibre.LngLatBoundsLike {
+function pointBounds(points: MapPoint[]): maplibre.LngLatBoundsLike {
   return [
     [
-      Math.min(...cities.map((city) => city.longitude)),
-      Math.min(...cities.map((city) => city.latitude)),
+      Math.min(...points.map((point) => point.longitude)),
+      Math.min(...points.map((point) => point.latitude)),
     ],
     [
-      Math.max(...cities.map((city) => city.longitude)),
-      Math.max(...cities.map((city) => city.latitude)),
+      Math.max(...points.map((point) => point.longitude)),
+      Math.max(...points.map((point) => point.latitude)),
     ],
   ];
 }
 
-function routeBounds(route: TripRoute): maplibre.LngLatBoundsLike {
+function routeBounds(
+  route: Pick<TripRoute, 'geometry'>,
+): maplibre.LngLatBoundsLike {
   const bounds = new maplibre.LngLatBounds();
   const lines =
     route.geometry.type === 'LineString'
@@ -52,31 +54,33 @@ function routeBounds(route: TripRoute): maplibre.LngLatBoundsLike {
 }
 
 function Viewport({
-  cities,
+  points,
   focus,
   route,
+  overviewZoom = 10,
 }: {
-  cities: City[];
+  points: MapPoint[];
   focus: MapFocus;
-  route?: TripRoute;
+  route?: Pick<TripRoute, 'geometry'>;
+  overviewZoom?: number;
 }) {
   const { current: map } = useMap();
   useEffect(() => {
     if (!map) return;
-    const city = cities.find((city) => city.id === focus.id);
-    if (city) {
+    const point = points.find((point) => point.id === focus.id);
+    if (point) {
       map.jumpTo({
-        center: [city.longitude, city.latitude],
-        zoom: Math.max(11, map.getZoom()),
+        center: [point.longitude, point.latitude],
+        zoom: Math.max(overviewZoom + 1, 11, map.getZoom()),
       });
     } else {
-      map.fitBounds(route ? routeBounds(route) : cityBounds(cities), {
+      map.fitBounds(route ? routeBounds(route) : pointBounds(points), {
         padding: 32,
-        maxZoom: 10,
+        maxZoom: overviewZoom,
         duration: 0,
       });
     }
-  }, [map, cities, focus, route]);
+  }, [map, points, focus, route, overviewZoom]);
   useEffect(() => {
     if (!map) return;
     const observer = new ResizeObserver(() => map.resize());
@@ -86,18 +90,20 @@ function Viewport({
   return null;
 }
 
-export function CityMap({
+export function TripMap({
   tripId,
-  cities,
+  points,
   focus,
   onSelect,
   route,
+  overviewZoom = 10,
 }: {
   tripId: string;
-  cities: City[];
+  points: MapPoint[];
   focus: MapFocus;
   onSelect: (id: string) => void;
-  route?: TripRoute;
+  route?: Pick<TripRoute, 'geometry'>;
+  overviewZoom?: number;
 }) {
   const [mapError, setMapError] = useState(false);
   const [mapRevision, setMapRevision] = useState(0);
@@ -137,8 +143,8 @@ export function CityMap({
     }),
     [tripId],
   );
-  const selectedCity = cities.find((city) => city.id === focus.id);
-  if (!cities.length) return null;
+  const selectedPoint = points.find((point) => point.id === focus.id);
+  if (!points.length) return null;
   return (
     <div>
       {mapError && (
@@ -160,7 +166,7 @@ export function CityMap({
       )}
       <div
         role="region"
-        aria-label="Карта выбранных городов"
+        aria-label="Карта выбранных мест"
         className="relative isolate h-[26rem] overflow-hidden rounded-2xl border border-border bg-secondary sm:h-[34rem] lg:h-[40rem]"
       >
         <Map
@@ -168,8 +174,8 @@ export function CityMap({
           mapLib={maplibre}
           mapStyle={style}
           initialViewState={{
-            bounds: cityBounds(cities),
-            fitBoundsOptions: { padding: 32, maxZoom: 10 },
+            bounds: pointBounds(points),
+            fitBoundsOptions: { padding: 32, maxZoom: overviewZoom },
           }}
           minZoom={1}
           maxZoom={19}
@@ -190,7 +196,12 @@ export function CityMap({
         >
           <NavigationControl position="top-left" showCompass={false} />
           <AttributionControl compact={false} />
-          <Viewport cities={cities} focus={focus} route={route} />
+          <Viewport
+            points={points}
+            focus={focus}
+            route={route}
+            overviewZoom={overviewZoom}
+          />
           {route && (
             <Source
               id="trip-route"
@@ -215,42 +226,38 @@ export function CityMap({
               />
             </Source>
           )}
-          {cities.map((city, index) => (
+          {points.map((point, index) => (
             <Marker
-              key={city.id}
-              longitude={city.longitude}
-              latitude={city.latitude}
+              key={point.id}
+              longitude={point.longitude}
+              latitude={point.latitude}
               anchor="center"
             >
               <button
                 type="button"
-                className="waypoint-city-marker"
-                aria-label={`${index + 1} ${city.name}`}
+                className="waypoint-point-marker"
+                aria-label={`${point.number ?? index + 1} ${point.name}`}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onSelect(city.id);
+                  onSelect(point.id);
                 }}
               >
-                {index + 1}
+                {point.number ?? index + 1}
               </button>
             </Marker>
           ))}
-          {selectedCity && dismissedRevision !== focus.revision && (
+          {selectedPoint && dismissedRevision !== focus.revision && (
             <Popup
-              longitude={selectedCity.longitude}
-              latitude={selectedCity.latitude}
+              longitude={selectedPoint.longitude}
+              latitude={selectedPoint.latitude}
               anchor="bottom"
               offset={20}
               focusAfterOpen={false}
               closeOnClick={false}
               onClose={() => setDismissedRevision(focus.revision)}
             >
-              <p className="break-words pr-3 font-bold">{selectedCity.name}</p>
-              <p className="break-words text-xs">
-                {[selectedCity.region, selectedCity.country]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
+              <p className="break-words pr-3 font-bold">{selectedPoint.name}</p>
+              <p className="break-words text-xs">{selectedPoint.label}</p>
             </Popup>
           )}
         </Map>

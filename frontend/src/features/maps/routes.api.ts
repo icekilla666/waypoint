@@ -6,7 +6,7 @@ const coordinate = z.tuple([
   z.number().min(-90).max(90),
 ]);
 const line = z.array(coordinate).min(2).max(100_000);
-const routeSchema = z.object({
+export const routeSchema = z.object({
   tripId: z.uuid(),
   mode: z.enum(['drive', 'walk', 'bicycle']),
   updatedAt: z.iso.datetime(),
@@ -43,11 +43,23 @@ export async function getRoute({
   updatedAt: string;
   mode: TravelMode;
 }) {
-  let value: unknown;
+  const value = await requestRoute(
+    `/${encodeURIComponent(id)}/map/route?${new URLSearchParams({ mode, updatedAt })}`,
+  );
+  const parsed = routeSchema.safeParse(value);
+  if (
+    !parsed.success ||
+    parsed.data.tripId !== id ||
+    parsed.data.mode !== mode ||
+    parsed.data.updatedAt !== updatedAt
+  )
+    throw new TripError('Не удалось получить корректный маршрут', 502);
+  return parsed.data;
+}
+
+export async function requestRoute(path: string) {
   try {
-    value = await requestTrip(
-      `/${encodeURIComponent(id)}/map/route?${new URLSearchParams({ mode, updatedAt })}`,
-    );
+    return await requestTrip(path);
   } catch (error) {
     if (error instanceof TripError && error.status === 503)
       throw new TripError(
@@ -61,13 +73,4 @@ export async function getRoute({
       );
     throw error;
   }
-  const parsed = routeSchema.safeParse(value);
-  if (
-    !parsed.success ||
-    parsed.data.tripId !== id ||
-    parsed.data.mode !== mode ||
-    parsed.data.updatedAt !== updatedAt
-  )
-    throw new TripError('Не удалось получить корректный маршрут', 502);
-  return parsed.data;
 }

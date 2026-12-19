@@ -70,32 +70,37 @@ export async function requestTrip(
       .object({ code: z.string() })
       .safeParse(await response.json().catch(() => null));
     const message =
-      error.success && error.data.code === 'ROUTE_NOT_FOUND'
-        ? 'Маршрут между выбранными городами не найден, попробуйте другой способ передвижения'
-        : error.success && error.data.code === 'ROUTE_TOO_FEW_CITIES'
-          ? 'Для маршрута нужны хотя бы два города'
-          : error.success && error.data.code === 'TRIP_READ_ONLY'
-            ? 'Путешествие доступно только для просмотра'
-            : error.success && error.data.code === 'TRIP_OWNER_REQUIRED'
-              ? 'Это действие доступно только владельцу путешествия'
-              : error.success && error.data.code === 'EXPENSE_CURRENCY_LOCKED'
-                ? 'Валюту нельзя изменить, пока в путешествии есть расходы'
-                : error.success && error.data.code === 'EXPENSE_LIMIT'
-                  ? 'Можно добавить до 1000 расходов в путешествие'
+      error.success && error.data.code === 'DAY_ROUTE_TOO_FEW_PLACES'
+        ? 'Для маршрута нужны хотя бы два мероприятия с координатами'
+        : error.success && error.data.code === 'DAY_ROUTE_LIMIT'
+          ? 'В одном дневном маршруте можно соединить до 20 мест'
+          : error.success && error.data.code === 'ROUTE_NOT_FOUND'
+            ? 'Маршрут не найден, попробуйте другой способ передвижения'
+            : error.success && error.data.code === 'ROUTE_TOO_FEW_CITIES'
+              ? 'Для маршрута нужны хотя бы два города'
+              : error.success && error.data.code === 'TRIP_READ_ONLY'
+                ? 'Путешествие доступно только для просмотра'
+                : error.success && error.data.code === 'TRIP_OWNER_REQUIRED'
+                  ? 'Это действие доступно только владельцу путешествия'
                   : error.success &&
-                      error.data.code === 'ACTIVITIES_OUTSIDE_DATES'
-                    ? 'Сначала перенесите или удалите мероприятия за пределами выбранных дат'
-                    : response.status === 401
-                      ? 'Войдите в аккаунт'
-                      : response.status === 409
-                        ? 'Путешествие уже изменено, загрузите актуальные данные'
-                        : response.status === 404
-                          ? 'Путешествие не найдено'
-                          : response.status === 400
-                            ? 'Проверьте даты, бюджет и выбранные города'
-                            : response.status === 403
-                              ? 'Запрос отклонён, обновите страницу и попробуйте снова'
-                              : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
+                      error.data.code === 'EXPENSE_CURRENCY_LOCKED'
+                    ? 'Валюту нельзя изменить, пока в путешествии есть расходы'
+                    : error.success && error.data.code === 'EXPENSE_LIMIT'
+                      ? 'Можно добавить до 1000 расходов в путешествие'
+                      : error.success &&
+                          error.data.code === 'ACTIVITIES_OUTSIDE_DATES'
+                        ? 'Сначала перенесите или удалите мероприятия за пределами выбранных дат'
+                        : response.status === 401
+                          ? 'Войдите в аккаунт'
+                          : response.status === 409
+                            ? 'Путешествие уже изменено, загрузите актуальные данные'
+                            : response.status === 404
+                              ? 'Путешествие не найдено'
+                              : response.status === 400
+                                ? 'Проверьте даты, бюджет и выбранные города'
+                                : response.status === 403
+                                  ? 'Запрос отклонён, обновите страницу и попробуйте снова'
+                                  : 'Не удалось загрузить или сохранить путешествие, попробуйте позже';
     throw new TripError(
       message,
       response.status,
