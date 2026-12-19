@@ -43,6 +43,7 @@ export function AppHeader() {
           {[
             { href: '/trips', label: 'Путешествия' },
             { href: '/cities', label: 'Города' },
+            { href: '/favorites', label: 'Избранное' },
             { href: '/profile', label: 'Профиль' },
           ].map((item) => (
             <Link
