@@ -9,11 +9,11 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDistance } from '@/features/maps/route-format';
 import { getTrip, tripKeys, type Trip } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { placeCategories, searchPlaces, type PlaceSearch } from './places.api';
-import { PlaceDetail } from './place-detail';
+import { PlaceSearchCard } from './place-search-card';
+import { SourceCredits } from '@/components/source-credits';
 
 const schema = z.object({
   cityId: z.uuid('Выберите город'),
@@ -36,15 +36,8 @@ const schema = z.object({
 const selectClass =
   'h-12 w-full rounded-xl border border-border bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-function PlacesSearch({
-  trip,
-  onReload,
-}: {
-  trip: Trip;
-  onReload: () => void;
-}) {
+function PlacesSearch({ trip }: { trip: Trip }) {
   const [submitted, setSubmitted] = useState<PlaceSearch | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
   const form = useForm<PlaceSearch>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -69,7 +62,6 @@ function PlacesSearch({
       <form
         noValidate
         onSubmit={form.handleSubmit((input) => {
-          setSelected(null);
           setSubmitted(input);
           if (submitted && JSON.stringify(submitted) === JSON.stringify(input))
             void search.refetch();
@@ -146,8 +138,7 @@ function PlacesSearch({
       </form>
       {submitted && (
         <p className="mt-5 text-xs leading-6 text-muted-foreground">
-          {city?.name} · {placeCategories[submitted.category]} · в радиусе 10 км
-          от центра города · до 20 мест за поиск
+          {city?.name} · {placeCategories[submitted.category]} · 10 км от центра
         </p>
       )}
       {search.isFetching && (
@@ -171,88 +162,52 @@ function PlacesSearch({
       )}
       {!submitted && (
         <p className="mt-8 rounded-2xl border border-dashed border-border p-8 text-sm leading-7 text-muted-foreground">
-          Выберите город и категорию — найдём места, которые можно добавить в
-          путешествие
+          Выберите город и найдите своё следующее место
         </p>
       )}
       {search.isSuccess && !search.isFetching && (
-        <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-          <div>
-            {search.data.items.length ? (
-              <ul className="space-y-3">
-                {search.data.items.map((place) => (
-                  <li key={place.providerId}>
-                    <button
-                      type="button"
-                      className={`w-full rounded-xl border p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected === place.providerId ? 'border-primary bg-secondary' : 'border-border bg-card hover:bg-secondary/40'}`}
-                      aria-pressed={selected === place.providerId}
-                      onClick={() => setSelected(place.providerId)}
-                    >
-                      <span className="block break-words text-sm font-bold">
-                        {place.name}
-                      </span>
-                      {place.distanceMeters !== null && (
-                        <span className="mt-2 block text-[11px] text-muted-foreground">
-                          {formatDistance(place.distanceMeters)} от центра
-                          города
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-xl border border-border bg-card p-6 text-sm leading-7 text-muted-foreground">
-                Мест не найдено — попробуйте другую категорию или название
-              </p>
-            )}
-          </div>
-          {selected && submitted ? (
-            <PlaceDetail
-              key={`${trip.id}-${submitted.cityId}-${selected}`}
-              trip={trip}
-              cityId={submitted.cityId}
-              providerId={selected}
-              onReload={onReload}
-            />
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {search.data.items.length ? (
+            search.data.items.map((place, index) => (
+              <PlaceSearchCard
+                key={`${submitted!.cityId}-${place.providerId}`}
+                tripId={trip.id}
+                cityId={submitted!.cityId}
+                place={place}
+                index={index}
+              />
+            ))
           ) : (
-            search.data.items.length > 0 && (
-              <p className="rounded-2xl border border-dashed border-border p-8 text-sm leading-7 text-muted-foreground">
-                Выберите место, чтобы посмотреть описание и фотографию
-              </p>
-            )
+            <p className="col-span-full py-14 text-center text-sm text-muted-foreground">
+              Ничего не найдено — попробуйте другое название
+            </p>
           )}
         </div>
       )}
-      <p className="mt-8 text-[10px] leading-6 text-muted-foreground">
-        Данные мест ·{' '}
-        <a
-          href="https://opentripmap.com/"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          OpenTripMap
-        </a>{' '}
-        ·{' '}
-        <a
-          href="https://opendatacommons.org/licenses/odbl/1-0/"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          ODbL
-        </a>{' '}
-        ·{' '}
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          © OpenStreetMap contributors
-        </a>
-      </p>
+      <SourceCredits>
+        <p>
+          Данные ·{' '}
+          <a href="https://opentripmap.com/" target="_blank" rel="noreferrer">
+            OpenTripMap
+          </a>{' '}
+          ·{' '}
+          <a
+            href="https://opendatacommons.org/licenses/odbl/1-0/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            ODbL
+          </a>{' '}
+          ·{' '}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+          >
+            © OpenStreetMap contributors
+          </a>
+        </p>
+      </SourceCredits>
     </>
   );
 }
@@ -290,7 +245,7 @@ export function PlacesView({ id }: { id: string }) {
       </section>
     );
   return (
-    <section className="mx-auto max-w-7xl px-6 py-12 sm:py-18">
+    <section className="mx-auto max-w-[1440px] px-5 py-9 sm:px-8 sm:py-12">
       <Link
         href={`/trips/${id}`}
         className="mb-7 inline-flex items-center gap-2 rounded text-xs font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -300,16 +255,15 @@ export function PlacesView({ id }: { id: string }) {
       <p className="mb-3 break-words text-xs font-semibold text-primary">
         {trip.data.title}
       </p>
-      <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
+      <h1 className="font-display text-5xl tracking-[-0.035em] sm:text-6xl">
         Что посмотреть
       </h1>
       <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-        Музеи, прогулки и интересные места в городах вашего путешествия
+        Места, ради которых стоит свернуть с маршрута
       </p>
       <PlacesSearch
         key={`${trip.data.id}-${trip.data.cities.map((city) => city.id).join('-')}`}
         trip={trip.data}
-        onReload={() => void trip.refetch()}
       />
     </section>
   );

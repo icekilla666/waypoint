@@ -1,7 +1,9 @@
 'use client';
 
-import { ImageOff, MapPin } from 'lucide-react';
+import { ImageOff } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { PlaceCredits } from './place-credits';
 import { useState } from 'react';
 import type { Place } from './places.api';
 
@@ -32,30 +34,6 @@ function PlacePhoto({
           />
         )}
       </div>
-      <figcaption className="mt-3 break-words text-[10px] leading-5 text-muted-foreground">
-        Фото{image.author ? ` · ${image.author}` : ''} ·{' '}
-        {image.license && image.licenseUrl && (
-          <>
-            <a
-              href={image.licenseUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2"
-            >
-              {image.license}
-            </a>{' '}
-            ·{' '}
-          </>
-        )}
-        <a
-          href={image.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          Источник
-        </a>
-      </figcaption>
     </figure>
   );
 }
@@ -84,12 +62,8 @@ export function PlaceOverview({
         </div>
       )}
       <h2 id={titleId} className="mt-6 break-words font-display text-3xl">
-        {place.name}
+        <Link href={`/places/${place.id}`}>{place.name}</Link>
       </h2>
-      <p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
-        <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
-        {place.latitude.toFixed(5)}, {place.longitude.toFixed(5)}
-      </p>
       <p
         className={`mt-5 whitespace-pre-line break-words text-sm leading-7 text-muted-foreground ${compact ? 'line-clamp-3' : ''}`}
       >
@@ -97,36 +71,13 @@ export function PlaceOverview({
           ? place.description.replace(/[.。]+\s*$/u, '')
           : 'Описание пока недоступно у источника'}
       </p>
-      {place.descriptionUrl && place.description && (
-        <p className="mt-4 text-[10px] leading-5 text-muted-foreground">
-          Сокращённый текст ·{' '}
-          <a
-            href={place.descriptionUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            Википедия
-          </a>{' '}
-          ·{' '}
-          <a
-            href="https://creativecommons.org/licenses/by-sa/4.0/"
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            CC BY-SA 4.0
-          </a>
-        </p>
-      )}
-      <a
-        href={place.sourceUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-4 inline-block text-xs font-semibold text-primary underline underline-offset-4"
+      <Link
+        href={`/places/${place.id}`}
+        className="mt-4 inline-flex text-xs font-semibold text-primary underline underline-offset-4"
       >
-        Открыть в OpenTripMap
-      </a>
+        О месте
+      </Link>
+      <PlaceCredits place={place} />
     </>
   );
 }

@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { Activity } from './itinerary.api';
 
@@ -83,14 +84,12 @@ export function ActivityCard({
       <h3 className="mt-3 break-words text-sm font-bold">{activity.title}</h3>
       {activity.place && (
         <div className="mt-3 space-y-1 text-[11px] leading-5 text-muted-foreground">
-          <a
-            href={activity.place.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href={`/places/${activity.place.id}`}
             className="break-words font-semibold text-primary underline underline-offset-2"
           >
             {activity.place.name}
-          </a>
+          </Link>
           <p>
             {activity.place.latitude.toFixed(5)},{' '}
             {activity.place.longitude.toFixed(5)}
