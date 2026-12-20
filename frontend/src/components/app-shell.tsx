@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="size-5 animate-spin motion-reduce:animate-none"
           aria-hidden="true"
         />
-        Загружаем ваше пространство
+        Загрузка
       </main>
     );
   if (query.isError)
@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   return (
     <main className="min-h-dvh">
-      <AppHeader />
+      <AppHeader name={query.data.name} />
       {children}
     </main>
   );

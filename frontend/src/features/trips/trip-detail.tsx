@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+import { MapDataCredits } from '@/components/map-data-credits';
 import { Button } from '@/components/ui/button';
 import {
   formatTripBudget,
@@ -188,26 +189,7 @@ export function TripDetail({ id }: { id: string }) {
             </li>
           ))}
         </ol>
-        <p className="mt-6 border-t border-border pt-4 text-[10px] leading-5 text-muted-foreground">
-          Данные городов ·{' '}
-          <a
-            href="https://www.geoapify.com/"
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            Geoapify
-          </a>{' '}
-          и{' '}
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            © OpenStreetMap contributors
-          </a>
-        </p>
+        <MapDataCredits />
       </section>
     </section>
   );

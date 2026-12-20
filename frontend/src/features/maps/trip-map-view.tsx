@@ -249,7 +249,7 @@ export function TripMapView({
                       className="mt-0.5 size-3.5 shrink-0"
                       aria-hidden="true"
                     />
-                    Города и координаты загружены из Geoapify
+                    Порядок городов соответствует плану
                   </p>
                 </section>
               </div>

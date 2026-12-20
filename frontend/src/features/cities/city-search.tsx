@@ -5,6 +5,7 @@ import { Check, LoaderCircle, MapPin, Plus, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 
+import { MapDataCredits } from '@/components/map-data-credits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CitySearchError, searchCities, type City } from './cities.api';
@@ -150,26 +151,7 @@ export function CitySearch({
             </div>
           )
         ))}
-      <p className="pt-2 text-[10px] leading-5 text-muted-foreground">
-        Данные{' '}
-        <a
-          href="https://www.geoapify.com/"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          Geoapify
-        </a>{' '}
-        и{' '}
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          © OpenStreetMap contributors
-        </a>
-      </p>
+      <MapDataCredits />
     </div>
   );
 }

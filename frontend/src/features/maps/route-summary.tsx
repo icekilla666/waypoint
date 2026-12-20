@@ -47,7 +47,7 @@ export function RouteSummary({
         ))}
       </ol>
       <p className="mt-5 text-[11px] leading-5 text-muted-foreground">
-        Время в пути — оценка Geoapify без учёта ваших остановок
+        Время в пути указано без остановок
       </p>
     </div>
   );

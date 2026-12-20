@@ -64,7 +64,7 @@ export function Profile() {
   const user = query.data;
   return (
     <main className="min-h-dvh">
-      <AppHeader />
+      <AppHeader name={query.data.name} />
       <section
         className="mx-auto max-w-5xl px-6 py-12 sm:py-18"
         aria-labelledby="profile-title"

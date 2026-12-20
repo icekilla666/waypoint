@@ -70,12 +70,11 @@ export function FavoriteTripForm({
   return (
     <section
       className="mt-5 border-t border-border pt-5"
-      aria-label="Добавление избранного места в путешествие"
+      aria-label="Добавление места в путешествие"
     >
       <h3 className="font-display text-xl">Выберите путешествие и день</h3>
       <p className="mt-3 text-xs leading-6 text-muted-foreground">
-        В путешествии должен быть город рядом с этим местом — при необходимости
-        сначала добавьте его в настройках поездки
+        В поездке должен быть город рядом с этим местом
       </p>
       {query.isPending && (
         <p role="status" className="mt-4 text-xs text-muted-foreground">
