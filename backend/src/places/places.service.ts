@@ -13,7 +13,7 @@ import { placeSelect, type PlaceSearch } from './place.schema';
 import { presentPlace } from './place.presenter';
 import { PlaceProviderService } from './place-provider.service';
 import { WikiService } from './wiki.service';
-import { wikipediaPage } from './wiki-source';
+import { providerImage, wikipediaPage } from './wiki-source';
 
 type PlaceRecord = Prisma.PlaceGetPayload<{ select: typeof placeSelect }>;
 
@@ -84,7 +84,11 @@ export class PlacesService {
       }),
     );
     let place: PlaceRecord;
-    if (existing && Date.now() - existing.fetchedAt.getTime() < 24 * 3600_000)
+    const lifetime =
+      existing?.imageUrl || !existing?.descriptionUrl
+        ? 24 * 3600_000
+        : 5 * 60_000;
+    if (existing && Date.now() - existing.fetchedAt.getTime() < lifetime)
       place = existing;
     else {
       const pending = this.pending.get(providerId);
@@ -114,6 +118,13 @@ export class PlacesService {
   private async loadDetails(providerId: string) {
     const detail = await this.provider.details(providerId);
     const wiki = await this.wiki.enrich(detail.wikipedia);
+    const sourceUrl = `https://opentripmap.com/ru/card/${encodeURIComponent(providerId)}`;
+    const photo =
+      wiki.image ??
+      (!wiki.imageUnavailable
+        ? (providerImage(detail.image, sourceUrl) ??
+          providerImage(detail.preview?.source, sourceUrl))
+        : null);
     const data = {
       name: detail.name,
       kinds: detail.kinds,
@@ -122,15 +133,21 @@ export class PlacesService {
       description:
         wiki.description ||
         detail.wikipedia_extracts?.text?.trim().slice(0, 20000) ||
+        detail.info?.descr?.trim().slice(0, 20000) ||
         '',
       descriptionUrl:
         wiki.descriptionUrl ?? wikipediaPage(detail.wikipedia)?.url ?? null,
-      sourceUrl: `https://opentripmap.com/ru/card/${encodeURIComponent(providerId)}`,
-      imageUrl: wiki.image?.imageUrl ?? null,
-      imageAuthor: wiki.image?.imageAuthor ?? null,
-      imageLicense: wiki.image?.imageLicense ?? null,
-      imageLicenseUrl: wiki.image?.imageLicenseUrl ?? null,
-      imageSourceUrl: wiki.image?.imageSourceUrl ?? null,
+      sourceUrl,
+      ...(photo ??
+        (wiki.imageUnavailable
+          ? {}
+          : {
+              imageUrl: null,
+              imageAuthor: null,
+              imageLicense: null,
+              imageLicenseUrl: null,
+              imageSourceUrl: null,
+            })),
       fetchedAt: new Date(),
     };
     return this.transactions.execute(() =>

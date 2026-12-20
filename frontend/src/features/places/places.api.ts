@@ -20,9 +20,9 @@ const imageSchema = z.object({
       /\.(?:png|jpe?g|webp)$/i.test(url.pathname)
     );
   }),
-  author: z.string(),
-  license: z.string(),
-  licenseUrl: z.url(),
+  author: z.string().nullable(),
+  license: z.string().nullable(),
+  licenseUrl: z.url().nullable(),
   sourceUrl: z.url(),
 });
 export const placeSchema = z.object({

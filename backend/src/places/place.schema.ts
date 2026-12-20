@@ -33,6 +33,9 @@ export const providerPlaceSchema = z.object({
 });
 export const providerPlaceDetailsSchema = providerPlaceSchema.extend({
   name: z.string().trim().min(1).max(200),
+  image: z.string().max(2000).optional(),
+  preview: z.object({ source: z.string().max(2000).optional() }).optional(),
+  info: z.object({ descr: z.string().max(500_000).optional() }).optional(),
   wikipedia: z.string().max(2000).optional(),
   wikipedia_extracts: z
     .object({ text: z.string().max(100_000).optional() })

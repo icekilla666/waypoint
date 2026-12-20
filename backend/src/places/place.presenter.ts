@@ -16,11 +16,7 @@ export function presentPlace(
   return {
     ...rest,
     image:
-      imageUrl &&
-      imageAuthor &&
-      imageLicense &&
-      imageLicenseUrl &&
-      imageSourceUrl
+      imageUrl && imageSourceUrl
         ? {
             url: imageUrl,
             author: imageAuthor,

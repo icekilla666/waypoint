@@ -61,7 +61,13 @@ export class WikiService {
 
   async enrich(value: string | undefined) {
     const page = wikipediaPage(value);
-    if (!page) return { description: '', descriptionUrl: null, image: null };
+    if (!page)
+      return {
+        description: '',
+        descriptionUrl: null,
+        image: null,
+        imageUnavailable: false,
+      };
     const parsed = wikiSchema.safeParse(
       await this.request(page.origin, {
         prop: 'extracts|pageimages',
@@ -73,16 +79,27 @@ export class WikiService {
       }),
     );
     if (!parsed.success)
-      return { description: '', descriptionUrl: page.url, image: null };
+      return {
+        description: '',
+        descriptionUrl: page.url,
+        image: null,
+        imageUnavailable: true,
+      };
     const article = Object.values(parsed.data.query.pages)[0];
+    const photo = article?.pageimage
+      ? await this.photo(article.pageimage)
+      : { image: null, unavailable: false };
     return {
       description: article?.extract?.trim().slice(0, 20000) ?? '',
       descriptionUrl: page.url,
-      image: article?.pageimage ? await this.photo(article.pageimage) : null,
+      image: photo.image,
+      imageUnavailable: photo.unavailable,
     };
   }
 
-  private async photo(filename: string): Promise<PlaceImage | null> {
+  private async photo(
+    filename: string,
+  ): Promise<{ image: PlaceImage | null; unavailable: boolean }> {
     const parsed = commonsSchema.safeParse(
       await this.request('https://commons.wikimedia.org', {
         prop: 'imageinfo',
@@ -91,20 +108,27 @@ export class WikiService {
         iiurlwidth: '800',
       }),
     );
-    if (!parsed.success) return null;
+    if (!parsed.success) return { image: null, unavailable: true };
     const info = Object.values(parsed.data.query.pages)[0]?.imageinfo?.[0];
-    if (!info) return null;
-    const url = imageUrl(info.thumburl ?? info.url);
-    const license = licenseUrl(info.extmetadata.LicenseUrl?.value);
+    if (!info) return { image: null, unavailable: false };
+    const url = imageUrl(info.thumburl) ?? imageUrl(info.url);
     const author = plainMetadata(info.extmetadata.Artist?.value ?? '');
     const name = plainMetadata(info.extmetadata.LicenseShortName?.value ?? '');
-    if (!url || !license || !author || !name) return null;
+    const sourceUrl = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(filename)}`;
+    const license =
+      licenseUrl(info.extmetadata.LicenseUrl?.value) ??
+      (name.toLowerCase() === 'public domain' ? sourceUrl : null);
+    if (!url || !license || !author || !name)
+      return { image: null, unavailable: false };
     return {
-      imageUrl: url,
-      imageAuthor: author,
-      imageLicense: name.slice(0, 200),
-      imageLicenseUrl: license,
-      imageSourceUrl: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(filename)}`,
+      image: {
+        imageUrl: url,
+        imageAuthor: author,
+        imageLicense: name.slice(0, 200),
+        imageLicenseUrl: license,
+        imageSourceUrl: sourceUrl,
+      },
+      unavailable: false,
     };
   }
 

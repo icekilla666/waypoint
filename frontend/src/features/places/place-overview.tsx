@@ -33,23 +33,27 @@ function PlacePhoto({
         )}
       </div>
       <figcaption className="mt-3 break-words text-[10px] leading-5 text-muted-foreground">
-        Фото · {image.author} ·{' '}
-        <a
-          href={image.licenseUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-2"
-        >
-          {image.license}
-        </a>{' '}
-        ·{' '}
+        Фото{image.author ? ` · ${image.author}` : ''} ·{' '}
+        {image.license && image.licenseUrl && (
+          <>
+            <a
+              href={image.licenseUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2"
+            >
+              {image.license}
+            </a>{' '}
+            ·{' '}
+          </>
+        )}
         <a
           href={image.sourceUrl}
           target="_blank"
           rel="noreferrer"
           className="underline underline-offset-2"
         >
-          Wikimedia Commons
+          Источник
         </a>
       </figcaption>
     </figure>

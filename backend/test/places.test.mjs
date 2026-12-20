@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { URL, URLSearchParams } from 'node:url';
 import { setup } from './helpers/trips.mjs';
 
 process.env.OPENTRIPMAP_API_KEY = randomBytes(16).toString('hex');
+process.env.GEOAPIFY_API_KEY = randomBytes(16).toString('hex');
 
 async function places(context, options = {}) {
   const providerId = `Q${randomUUID().replaceAll('-', '')}`;
@@ -24,6 +26,16 @@ async function places(context, options = {}) {
   const nativeFetch = fetch;
   context.mock.method(globalThis, 'fetch', (input, config) => {
     const url = new URL(input);
+    if (url.hostname === 'maps.geoapify.com')
+      return Promise.resolve(
+        new Response(
+          Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6VnEAAAAASUVORK5CYII=',
+            'base64',
+          ),
+          { headers: { 'Content-Type': 'image/png' } },
+        ),
+      );
     if (url.hostname === 'api.opentripmap.com') {
       assert.equal(
         url.searchParams.get('apikey'),
@@ -394,4 +406,126 @@ test('без ключа поиск возвращает явную ошибку 
   assert.equal(response.status, 503);
   assert.equal((await response.json()).code, 'PLACES_UNAVAILABLE');
   assert.equal(requests.length, 0);
+});
+
+test('миниатюры с отдельного домена сохраняются вместе с лицензией', async (context) => {
+  const { send, detailPath } = await places(context, {
+    commons: () =>
+      Response.json({
+        query: {
+          pages: {
+            1: {
+              imageinfo: [
+                {
+                  url: 'https://upload.wikimedia.org/wikipedia/commons/a/Test.jpg',
+                  thumburl:
+                    'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/Test.jpg/960px-Test.jpg',
+                  extmetadata: {
+                    Artist: { value: 'Фотограф' },
+                    LicenseShortName: { value: 'CC BY-SA 4.0' },
+                    LicenseUrl: {
+                      value: 'https://creativecommons.org/licenses/by-sa/4.0/',
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }),
+  });
+  const body = await (await send(detailPath)).json();
+  assert.ok(body.image.url.startsWith('https://thumb.wikimedia.org/'));
+  assert.equal(body.image.author, 'Фотограф');
+});
+
+test('пустая фотография повторно проверяется после короткого кеша', async (context) => {
+  const { send, detailPath, providerId, prisma, requests } =
+    await places(context);
+  await prisma.place.create({
+    data: {
+      providerId,
+      name: 'Музей',
+      kinds: 'museums',
+      latitude: 0.001,
+      longitude: 0.002,
+      sourceUrl: 'https://opentripmap.com/',
+      descriptionUrl: 'https://ru.wikipedia.org/wiki/Test',
+      fetchedAt: new Date(Date.now() - 6 * 60_000),
+    },
+  });
+  const body = await (await send(detailPath)).json();
+  assert.ok(body.image);
+  assert.equal(requests.length, 1);
+});
+
+test('временный сбой источника не стирает уже полученную фотографию', async (context) => {
+  const { send, detailPath, providerId, prisma } = await places(context, {
+    wiki: () => new Response(null, { status: 503 }),
+  });
+  const imageUrl =
+    'https://upload.wikimedia.org/wikipedia/commons/a/ab/Test.jpg';
+  await prisma.place.create({
+    data: {
+      providerId,
+      name: 'Музей',
+      kinds: 'museums',
+      latitude: 0.001,
+      longitude: 0.002,
+      sourceUrl: 'https://opentripmap.com/',
+      descriptionUrl: 'https://ru.wikipedia.org/wiki/Test',
+      fetchedAt: new Date(Date.now() - 25 * 3600_000),
+      imageUrl,
+      imageAuthor: 'Фотограф',
+      imageLicense: 'CC BY-SA 4.0',
+      imageLicenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      imageSourceUrl: 'https://commons.wikimedia.org/wiki/File:Test.jpg',
+    },
+  });
+  const body = await (await send(detailPath)).json();
+  assert.equal(body.image.url, imageUrl);
+});
+
+test('общественное достояние использует декларацию из карточки файла без выдуманной лицензии', async (context) => {
+  const { send, detailPath } = await places(context, {
+    commons: () =>
+      Response.json({
+        query: {
+          pages: {
+            1: {
+              imageinfo: [
+                {
+                  url: 'https://upload.wikimedia.org/wikipedia/commons/a/Test.jpg',
+                  extmetadata: {
+                    Artist: { value: 'Фотограф' },
+                    LicenseShortName: { value: 'Public domain' },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }),
+  });
+  const body = await (await send(detailPath)).json();
+  assert.equal(body.image.license, 'Public domain');
+  assert.ok(
+    body.image.licenseUrl.startsWith(
+      'https://commons.wikimedia.org/wiki/File:',
+    ),
+  );
+});
+
+test('место без статьи получает фотографию из своих данных без выдуманного автора и лицензии', async (context) => {
+  const { send, detailPath } = await places(context, {
+    provider: (_url, item) =>
+      Response.json({
+        ...item,
+        image: 'https://all.culture.ru/uploads/museum.jpg',
+      }),
+  });
+  const body = await (await send(detailPath)).json();
+  assert.equal(body.image.url, 'https://all.culture.ru/uploads/museum.jpg');
+  assert.equal(body.image.author, null);
+  assert.equal(body.image.license, null);
 });
