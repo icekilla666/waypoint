@@ -92,13 +92,17 @@ function Viewport({
 
 export function TripMap({
   tripId,
+  placeId,
+  className,
   points,
   focus,
   onSelect,
   route,
   overviewZoom = 10,
 }: {
-  tripId: string;
+  tripId?: string;
+  placeId?: string;
+  className?: string;
   points: MapPoint[];
   focus: MapFocus;
   onSelect: (id: string) => void;
@@ -117,7 +121,7 @@ export function TripMap({
         basemap: {
           type: 'raster',
           tiles: [
-            `${window.location.origin}/api/trips/${encodeURIComponent(tripId)}/map/tiles/{z}/{x}/{y}`,
+            `${window.location.origin}${placeId ? `/api/places/${encodeURIComponent(placeId)}/tiles` : `/api/trips/${encodeURIComponent(tripId ?? '')}/map/tiles`}/{z}/{x}/{y}`,
           ],
           tileSize: 256,
           minzoom: 0,
@@ -141,7 +145,7 @@ export function TripMap({
         },
       ],
     }),
-    [tripId],
+    [tripId, placeId],
   );
   const selectedPoint = points.find((point) => point.id === focus.id);
   if (!points.length) return null;
@@ -167,7 +171,7 @@ export function TripMap({
       <div
         role="region"
         aria-label="Карта выбранных мест"
-        className="relative isolate h-[26rem] overflow-hidden rounded-2xl border border-border bg-secondary sm:h-[34rem] lg:h-[40rem]"
+        className={`relative isolate overflow-hidden rounded-2xl border border-border bg-secondary ${className ?? 'h-[26rem] sm:h-[34rem] lg:h-[40rem]'}`}
       >
         <Map
           key={mapRevision}
@@ -195,7 +199,7 @@ export function TripMap({
           onError={() => setMapError(true)}
         >
           <NavigationControl position="top-left" showCompass={false} />
-          <AttributionControl compact={false} />
+          <AttributionControl compact />
           <Viewport
             points={points}
             focus={focus}
