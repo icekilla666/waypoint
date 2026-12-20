@@ -51,7 +51,7 @@ export function imageUrl(value: string | undefined) {
   try {
     const url = new URL(value);
     return url.protocol === 'https:' &&
-      url.hostname === 'upload.wikimedia.org' &&
+      ['upload.wikimedia.org', 'thumb.wikimedia.org'].includes(url.hostname) &&
       !url.username &&
       !url.password &&
       !url.port &&
@@ -79,6 +79,36 @@ export function licenseUrl(value: string | undefined) {
       return null;
     url.protocol = 'https:';
     return url.href;
+  } catch {
+    return null;
+  }
+}
+
+export function providerImage(value: string | undefined, sourceUrl: string) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const allowed =
+      (url.hostname === 'all.culture.ru' &&
+        url.pathname.startsWith('/uploads/')) ||
+      (url.hostname === 'data.opentripmap.com' &&
+        url.pathname.startsWith('/images/'));
+    if (
+      !allowed ||
+      url.protocol !== 'https:' ||
+      url.username ||
+      url.password ||
+      url.port ||
+      !/\.(?:png|jpe?g|webp)$/i.test(url.pathname)
+    )
+      return null;
+    return {
+      imageUrl: url.href,
+      imageAuthor: null,
+      imageLicense: null,
+      imageLicenseUrl: null,
+      imageSourceUrl: sourceUrl,
+    };
   } catch {
     return null;
   }

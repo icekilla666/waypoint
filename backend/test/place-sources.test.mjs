@@ -10,6 +10,25 @@ const {
 } = require('../dist/places/wiki-source.js');
 const { placeDistance } = require('../dist/places/place-distance.js');
 
+test('фотографии принимают оба официальных домена и отклоняют похожие адреса', () => {
+  for (const host of ['upload.wikimedia.org', 'thumb.wikimedia.org']) {
+    const url = `https://${host}/wikipedia/commons/thumb/a/ab/Test.jpg/960px-Test.jpg`;
+    assert.equal(imageUrl(url), url);
+    assert.equal(
+      imageUrl(`https://${host}.example.com/wikipedia/commons/a/Test.jpg`),
+      null,
+    );
+    assert.equal(
+      imageUrl(`https://user@${host}/wikipedia/commons/a/Test.jpg`),
+      null,
+    );
+    assert.equal(
+      imageUrl(`https://${host}:8443/wikipedia/commons/a/Test.jpg`),
+      null,
+    );
+  }
+});
+
 test('адреса источников не допускают подмену домена, протокола и порта', () => {
   for (const value of [
     'javascript:alert(1)',
@@ -65,5 +84,36 @@ test('проверка близости места учитывает сферу
         { latitude: 0, longitude: 180 },
       ),
     ),
+  );
+});
+
+test('резервные фотографии принимаются только от известных поставщиков', () => {
+  const { providerImage } = require('../dist/places/wiki-source.js');
+  assert.ok(
+    providerImage(
+      'https://all.culture.ru/uploads/test.jpg',
+      'https://opentripmap.com/',
+    ),
+  );
+  assert.equal(
+    providerImage(
+      'https://all.culture.ru.example/uploads/test.jpg',
+      'https://opentripmap.com/',
+    ),
+    null,
+  );
+  assert.equal(
+    providerImage(
+      'https://all.culture.ru/uploads/test.svg',
+      'https://opentripmap.com/',
+    ),
+    null,
+  );
+  assert.equal(
+    providerImage(
+      'https://user@all.culture.ru/uploads/test.jpg',
+      'https://opentripmap.com/',
+    ),
+    null,
   );
 });
