@@ -77,6 +77,28 @@ export class PlacesService {
     providerId: string,
   ) {
     const city = await this.city(userId, tripId, cityId);
+    const place = await this.resolve(providerId);
+    const current = await this.city(userId, tripId, cityId);
+    if (
+      placeDistance(city, place) > 10100 ||
+      placeDistance(current, place) > 10100
+    )
+      throw new NotFoundException('Место не найдено рядом с выбранным городом');
+    return presentPlace(place);
+  }
+
+  async getSaved(id: string) {
+    const saved = await this.transactions.execute(() =>
+      this.prisma.place.findUnique({
+        where: { id },
+        select: { providerId: true },
+      }),
+    );
+    if (!saved) throw new NotFoundException('Место не найдено');
+    return this.resolve(saved.providerId);
+  }
+
+  private async resolve(providerId: string) {
     const existing = await this.transactions.execute(() =>
       this.prisma.place.findUnique({
         where: { providerId },
@@ -106,13 +128,7 @@ export class PlacesService {
         place = await request;
       }
     }
-    const current = await this.city(userId, tripId, cityId);
-    if (
-      placeDistance(city, place) > 10100 ||
-      placeDistance(current, place) > 10100
-    )
-      throw new NotFoundException('Место не найдено рядом с выбранным городом');
-    return presentPlace(place);
+    return place;
   }
 
   private async loadDetails(providerId: string) {

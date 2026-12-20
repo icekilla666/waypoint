@@ -529,3 +529,99 @@ test('место без статьи получает фотографию из 
   assert.equal(body.image.author, null);
   assert.equal(body.image.license, null);
 });
+
+test('отдельная страница возвращает полный текст и кеширует его независимо от краткого описания', async (context) => {
+  let fullRequests = 0;
+  const fullText = 'Первый абзац\n\n== История ==\n\nПолная история места';
+  const { send, detailPath, base, cookies } = await places(context, {
+    wiki: (url) => {
+      const intro = url.searchParams.has('exintro');
+      if (!intro) fullRequests++;
+      return Response.json({
+        query: {
+          pages: { 1: { extract: intro ? 'Краткое описание' : fullText } },
+        },
+      });
+    },
+  });
+  const place = await (await send(detailPath)).json();
+  const response = await fetch(`${base}/places/${place.id}`, {
+    headers: { Cookie: cookies[0] },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  const page = await response.json();
+  assert.equal(page.description, 'Краткое описание');
+  assert.equal(page.article.text, fullText);
+  assert.equal(
+    (
+      await fetch(`${base}/places/${place.id}`, {
+        headers: { Cookie: cookies[0] },
+      })
+    ).status,
+    200,
+  );
+  assert.equal(fullRequests, 1);
+  assert.equal((await fetch(`${base}/places/${place.id}`)).status, 401);
+});
+
+test('место без статьи возвращает полное описание из собственных данных', async (context) => {
+  const fullText = 'Описание дома-музея\n\nПодробная информация о коллекции';
+  const { send, detailPath, base, cookies } = await places(context, {
+    provider: (_url, item) =>
+      Response.json({ ...item, info: { descr: fullText } }),
+  });
+  const place = await (await send(detailPath)).json();
+  const page = await (
+    await fetch(`${base}/places/${place.id}`, {
+      headers: { Cookie: cookies[0] },
+    })
+  ).json();
+  assert.equal(page.article.text, fullText);
+  assert.equal(page.article.sourceUrl, place.sourceUrl);
+});
+
+test('недоступный полный текст не подменяется выдуманной статьёй', async (context) => {
+  const { send, detailPath, base, cookies } = await places(context, {
+    wiki: (url) =>
+      url.searchParams.has('exintro')
+        ? Response.json({
+            query: { pages: { 1: { extract: 'Краткое описание' } } },
+          })
+        : new Response(null, { status: 503 }),
+  });
+  const place = await (await send(detailPath)).json();
+  const response = await fetch(`${base}/places/${place.id}`, {
+    headers: { Cookie: cookies[0] },
+  });
+  assert.equal(response.status, 200);
+  const page = await response.json();
+  assert.equal(page.article, null);
+  assert.equal(page.description, 'Краткое описание');
+});
+
+test('карта отдельного места требует сессию и проверяет место даже при прогретом кеше', async (context) => {
+  const { send, detailPath, base, cookies } = await places(context);
+  const place = await (await send(detailPath)).json();
+  const path = `${base}/places/${place.id}/tiles/6/32/32`;
+  assert.equal((await fetch(path)).status, 401);
+  const response = await fetch(path, { headers: { Cookie: cookies[0] } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.equal(
+    (
+      await fetch(`${base}/places/${randomUUID()}/tiles/6/32/32`, {
+        headers: { Cookie: cookies[0] },
+      })
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await fetch(`${base}/places/${place.id}/tiles/6/64/32`, {
+        headers: { Cookie: cookies[0] },
+      })
+    ).status,
+    400,
+  );
+});

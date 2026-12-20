@@ -29,5 +29,6 @@ import { DayMapsService } from './day-maps.service';
     RouteProviderService,
     DayMapsService,
   ],
+  exports: [MapTilesService],
 })
 export class MapsModule {}

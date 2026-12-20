@@ -8,20 +8,25 @@ import { PlacesController } from './places.controller';
 import { PlacesRateGuard } from './places-rate.guard';
 import { PlacesService } from './places.service';
 import { WikiService } from './wiki.service';
+import { MapsModule } from '../maps/maps.module';
+import { PlaceArticlesService } from './place-articles.service';
+import { PlacePagesController } from './place-pages.controller';
 
 @Module({
   imports: [
     AuthModule,
     DatabaseModule,
     TripsModule,
+    MapsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }]),
   ],
-  controllers: [PlacesController],
+  controllers: [PlacesController, PlacePagesController],
   providers: [
     PlaceProviderService,
     PlacesRateGuard,
     PlacesService,
     WikiService,
+    PlaceArticlesService,
   ],
 })
 export class PlacesModule {}

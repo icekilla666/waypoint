@@ -39,6 +39,21 @@ export class MapTilesService {
       });
       if (!trip) throw new NotFoundException('Путешествие не найдено');
     });
+    return this.tile(coordinates);
+  }
+
+  async getForPlace(placeId: string, coordinates: TileCoordinates) {
+    const place = await this.transactions.execute(() =>
+      this.prisma.place.findUnique({
+        where: { id: placeId },
+        select: { id: true },
+      }),
+    );
+    if (!place) throw new NotFoundException('Место не найдено');
+    return this.tile(coordinates);
+  }
+
+  private async tile(coordinates: TileCoordinates) {
     const key = `${coordinates.z}/${coordinates.x}/${coordinates.y}`;
     const cached = this.cache.get(key);
     if (cached) {

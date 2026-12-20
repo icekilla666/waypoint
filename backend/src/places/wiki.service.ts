@@ -59,6 +59,36 @@ export type PlaceImage = {
 export class WikiService {
   private nextRequestAt = 0;
 
+  async article(value: string) {
+    const page = wikipediaPage(value);
+    if (!page) return null;
+    const raw = await this.request(
+      page.origin,
+      {
+        prop: 'extracts',
+        titles: page.title,
+        explaintext: '1',
+        exlimit: '1',
+        exsectionformat: 'wiki',
+        redirects: '1',
+      },
+      4 * 1024 * 1024,
+      6000,
+    );
+    const parsed = z
+      .object({
+        query: z.object({
+          pages: z.record(
+            z.string(),
+            z.object({ extract: z.string().max(500_000).optional() }),
+          ),
+        }),
+      })
+      .safeParse(raw);
+    if (!parsed.success) return null;
+    return Object.values(parsed.data.query.pages)[0]?.extract?.trim() ?? '';
+  }
+
   async enrich(value: string | undefined) {
     const page = wikipediaPage(value);
     if (!page)
@@ -135,6 +165,8 @@ export class WikiService {
   private async request(
     origin: string,
     params: Record<string, string>,
+    maxBytes = 1024 * 1024,
+    timeoutMs = 2500,
   ): Promise<unknown> {
     const now = Date.now();
     const wait = Math.max(0, this.nextRequestAt - now);
@@ -150,7 +182,7 @@ export class WikiService {
     }).toString();
     try {
       const response = await fetch(url, {
-        signal: AbortSignal.timeout(2500),
+        signal: AbortSignal.timeout(timeoutMs),
         redirect: 'error',
         headers: {
           'User-Agent':
@@ -162,7 +194,7 @@ export class WikiService {
         return null;
       }
       return JSON.parse(
-        (await readResponse(response, 1024 * 1024)).toString(),
+        (await readResponse(response, maxBytes)).toString(),
       ) as unknown;
     } catch {
       return null;
