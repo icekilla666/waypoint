@@ -679,3 +679,22 @@ for (const nearby of [true, false]) {
     },
   );
 }
+
+test('гостям доступны только анонсы мест с фото без данных путешественников', async (context) => {
+  const { send, detailPath, base } = await places(context);
+  const place = await (await send(detailPath)).json();
+  const response = await fetch(base + '/places');
+  assert.equal(response.status, 200);
+  const cards = await response.json();
+  assert.ok(cards.length > 0 && cards.length <= 5);
+  for (const card of cards) {
+    assert.deepEqual(Object.keys(card).sort(), [
+      'id',
+      'image',
+      'name',
+      'sourceUrl',
+    ]);
+    assert.ok(card.image.url && card.image.sourceUrl);
+  }
+  assert.equal((await fetch(base + '/places/' + place.id)).status, 401);
+});

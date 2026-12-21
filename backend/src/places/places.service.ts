@@ -28,6 +28,23 @@ export class PlacesService {
     private readonly wiki: WikiService,
   ) {}
 
+  async highlights() {
+    const places = await this.transactions.execute(() =>
+      this.prisma.place.findMany({
+        where: { imageUrl: { not: null }, imageSourceUrl: { not: null } },
+        orderBy: { id: 'asc' },
+        take: 5,
+        select: { id: true, name: true, sourceUrl: true, ...imageSelect },
+      }),
+    );
+    return places.map((place) => ({
+      id: place.id,
+      name: place.name,
+      sourceUrl: place.sourceUrl,
+      image: presentImage(place),
+    }));
+  }
+
   async cover(userId: string, tripId: string) {
     const where = { id: tripId, ...tripAccessWhere(userId) };
     const trip = await this.transactions.execute(() =>

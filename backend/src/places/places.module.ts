@@ -10,7 +10,10 @@ import { PlacesService } from './places.service';
 import { WikiService } from './wiki.service';
 import { MapsModule } from '../maps/maps.module';
 import { PlaceArticlesService } from './place-articles.service';
-import { PlacePagesController } from './place-pages.controller';
+import {
+  PlaceHighlightsController,
+  PlacePagesController,
+} from './place-pages.controller';
 import { TripCoverController } from './trip-cover.controller';
 
 @Module({
@@ -21,7 +24,12 @@ import { TripCoverController } from './trip-cover.controller';
     MapsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }]),
   ],
-  controllers: [PlacesController, PlacePagesController, TripCoverController],
+  controllers: [
+    PlacesController,
+    PlaceHighlightsController,
+    PlacePagesController,
+    TripCoverController,
+  ],
   providers: [
     PlaceProviderService,
     PlacesRateGuard,

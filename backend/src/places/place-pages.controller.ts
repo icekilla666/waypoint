@@ -16,6 +16,19 @@ import { PlaceArticlesService } from './place-articles.service';
 import { presentPlace } from './place.presenter';
 import { PlacesService } from './places.service';
 import { PlacesRateGuard } from './places-rate.guard';
+import { ThrottlerGuard } from '@nestjs/throttler';
+
+@Controller('places')
+export class PlaceHighlightsController {
+  constructor(private readonly places: PlacesService) {}
+
+  @Get()
+  @UseGuards(ThrottlerGuard)
+  @Header('Cache-Control', 'public, max-age=300')
+  highlights() {
+    return this.places.highlights();
+  }
+}
 
 @Controller('places')
 @UseGuards(SessionGuard)
