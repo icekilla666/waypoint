@@ -357,3 +357,34 @@ test('изменение и удаление требуют сессии, пра
   );
   assert.deepEqual(await (await send(`/${trip.id}`)).json(), trip);
 });
+
+test('главная показывает текущие и ближайшие поездки по датам с учётом доступа', async (context) => {
+  const { input, send, prisma, users, cookies } = await setup(context);
+  const created = [];
+  for (const day of ['20', '16', '14', '10', '18']) {
+    const date = '2027-05-' + day;
+    const response = await send('', {
+      ...input,
+      startDate: date,
+      endDate: day === '14' ? '2027-05-15' : date,
+    });
+    created.push(await response.json());
+  }
+  const path = '/upcoming?date=2027-05-15';
+  assert.equal((await send('/upcoming?date=2027-02-29')).status, 400);
+  assert.equal((await send(path, undefined, null)).status, 401);
+  assert.deepEqual(
+    (await (await send(path)).json()).map((trip) => trip.id),
+    [created[2].id, created[1].id],
+  );
+  assert.deepEqual(await (await send(path, undefined, cookies[1])).json(), []);
+  await prisma.tripMember.create({
+    data: { tripId: created[4].id, userId: users[1].id, role: 'VIEWER' },
+  });
+  assert.deepEqual(
+    (await (await send(path, undefined, cookies[1])).json()).map(
+      (trip) => trip.id,
+    ),
+    [created[4].id],
+  );
+});

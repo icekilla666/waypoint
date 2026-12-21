@@ -74,6 +74,34 @@ export class TripsService {
     });
   }
 
+  upcoming(userId: string, date: string) {
+    return this.transactions.execute(() =>
+      this.prisma.trip
+        .findMany({
+          where: {
+            ...tripAccessWhere(userId),
+            endDate: { gte: new Date(date) },
+          },
+          orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+          take: 2,
+          select: {
+            id: true,
+            title: true,
+            startDate: true,
+            endDate: true,
+            updatedAt: true,
+          },
+        })
+        .then((trips) =>
+          trips.map((trip) => ({
+            ...trip,
+            startDate: trip.startDate.toISOString().slice(0, 10),
+            endDate: trip.endDate.toISOString().slice(0, 10),
+          })),
+        ),
+    );
+  }
+
   get(ownerId: string, id: string) {
     return this.transactions.execute(async () => {
       const trip = await this.prisma.trip.findFirst({

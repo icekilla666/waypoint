@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 
 import { SameOriginGuard } from '../auth/same-origin.guard';
+import { z } from 'zod';
 import { SessionGuard, type SessionRequest } from '../auth/session.guard';
 import {
   tripDeleteSchema,
@@ -49,6 +50,14 @@ export class TripsController {
     if (!parsed.success)
       throw new BadRequestException('Некорректный номер страницы');
     return this.trips.list(request.session.user.id, parsed.data.page);
+  }
+
+  @Get('upcoming')
+  @Header('Cache-Control', 'private, no-store')
+  upcoming(@Req() request: SessionRequest, @Query('date') date: unknown) {
+    const parsed = z.iso.date().safeParse(date);
+    if (!parsed.success) throw new BadRequestException('Проверьте дату');
+    return this.trips.upcoming(request.session.user.id, parsed.data);
   }
 
   @Get(':id')
