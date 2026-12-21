@@ -25,7 +25,7 @@ export function PlaceSearchCard({
   place,
   index,
 }: {
-  tripId: string;
+  tripId?: string;
   cityId: string;
   place: SearchPlace;
   index: number;
@@ -62,8 +62,10 @@ export function PlaceSearchCard({
   useTripAuthError(query.error);
   const image = query.data?.image;
   const href = query.data
-    ? `/places/${query.data.id}`
-    : `/trips/${tripId}/places/${place.providerId}?${new URLSearchParams({ city: cityId })}`;
+    ? `/places/${query.data.id}${tripId ? '' : '?city=' + cityId}`
+    : tripId
+      ? `/trips/${tripId}/places/${place.providerId}?${new URLSearchParams({ city: cityId })}`
+      : `/cities/${cityId}/places/${place.providerId}`;
   return (
     <article
       ref={element}
@@ -105,7 +107,7 @@ export function PlaceSearchCard({
           </div>
         </div>
         <div className="p-5">
-          <h2 className="font-display text-[1.55rem] leading-tight tracking-tight">
+          <h2 className="font-display text-[1.55rem] leading-tight tracking-tight wrap-anywhere">
             {place.name}
           </h2>
           {place.distanceMeters !== null && (

@@ -31,7 +31,7 @@ const TripMap = dynamic(
   },
 );
 
-export function PlacePage({ id }: { id: string }) {
+export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
   const [adding, setAdding] = useState(false);
   const [failedPhoto, setFailedPhoto] = useState(false);
   const [focus, setFocus] = useState<MapFocus>({ id: null, revision: 0 });
@@ -110,11 +110,11 @@ export function PlacePage({ id }: { id: string }) {
           className="absolute left-6 top-6 sm:left-12 sm:top-9"
         >
           <Link
-            href="/trips"
+            href={cityId ? '/cities/' + cityId : '/trips'}
             className="inline-flex items-center gap-2 rounded-full bg-black/15 px-4 py-2 text-[11px] font-semibold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             <ArrowLeft aria-hidden="true" className="size-3.5" />
-            Мои путешествия
+            {cityId ? 'К городу' : 'Мои путешествия'}
           </Link>
         </nav>
         <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.3em] text-white/75">

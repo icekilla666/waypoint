@@ -12,7 +12,7 @@ export function PlaceResolver({
   cityId,
   providerId,
 }: {
-  tripId: string;
+  tripId?: string;
   cityId: string;
   providerId: string;
 }) {
@@ -25,8 +25,11 @@ export function PlaceResolver({
   });
   useTripAuthError(query.error);
   useEffect(() => {
-    if (query.data) router.replace(`/places/${query.data.id}`);
-  }, [query.data, router]);
+    if (query.data)
+      router.replace(
+        `/places/${query.data.id}${tripId ? '' : '?city=' + cityId}`,
+      );
+  }, [query.data, router, tripId, cityId]);
   return (
     <div className="mx-auto max-w-5xl px-6 py-20">
       {query.isError ? (

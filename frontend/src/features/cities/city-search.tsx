@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, LoaderCircle, MapPin, Plus, Search } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 
@@ -126,7 +127,7 @@ export function CitySearch({
                           .join(', ') || 'Страна не указана'}
                       </p>
                     </div>
-                    {onSelect && (
+                    {onSelect ? (
                       <Button
                         variant="ghost"
                         size="icon"
@@ -144,6 +145,14 @@ export function CitySearch({
                           <Plus aria-hidden="true" />
                         )}
                       </Button>
+                    ) : (
+                      <Link
+                        href={'/cities/' + city.id}
+                        className="shrink-0 rounded-lg px-2 py-3 text-sm font-bold text-primary hover:underline"
+                        aria-label={'Открыть город ' + city.name}
+                      >
+                        Открыть
+                      </Link>
                     )}
                   </li>
                 ))}

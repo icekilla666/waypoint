@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { requestDestination } from '@/features/cities/destinations.api';
 import { requestTrip, TripError } from '@/features/trips/trips.api';
 
 export const imageSchema = z.object({
@@ -67,9 +68,33 @@ export type PlaceSearch = {
   category: keyof typeof placeCategories;
 };
 
-async function request(path: string, signal?: AbortSignal, timeoutMs = 15_000) {
+async function request(
+  tripId: string | undefined,
+  cityId: string,
+  path: string,
+  signal?: AbortSignal,
+  timeoutMs = 15_000,
+) {
   try {
-    return await requestTrip(path, undefined, signal, 'GET', timeoutMs);
+    if (tripId === undefined)
+      return await requestDestination(
+        '/' + encodeURIComponent(cityId) + '/places' + path,
+        signal,
+        timeoutMs,
+      );
+    const separator = path.includes('?') ? '&' : '?';
+    return await requestTrip(
+      '/' +
+        encodeURIComponent(tripId) +
+        '/places' +
+        path +
+        separator +
+        new URLSearchParams({ cityId }),
+      undefined,
+      signal,
+      'GET',
+      timeoutMs,
+    );
   } catch (error) {
     if (error instanceof TripError && error.status === 503)
       throw new TripError(
@@ -96,13 +121,16 @@ async function request(path: string, signal?: AbortSignal, timeoutMs = 15_000) {
 }
 
 export async function searchPlaces(
-  tripId: string,
+  tripId: string | undefined,
   input: PlaceSearch,
   signal?: AbortSignal,
 ) {
   const parsed = searchSchema.safeParse(
     await request(
-      `/${encodeURIComponent(tripId)}/places?${new URLSearchParams(input)}`,
+      tripId,
+      input.cityId,
+      '?' +
+        new URLSearchParams({ query: input.query, category: input.category }),
       signal,
     ),
   );
@@ -111,14 +139,16 @@ export async function searchPlaces(
   return parsed.data;
 }
 export async function getPlace(
-  tripId: string,
+  tripId: string | undefined,
   cityId: string,
   providerId: string,
   signal?: AbortSignal,
 ) {
   const parsed = placeSchema.safeParse(
     await request(
-      `/${encodeURIComponent(tripId)}/places/${encodeURIComponent(providerId)}?${new URLSearchParams({ cityId })}`,
+      tripId,
+      cityId,
+      '/' + encodeURIComponent(providerId),
       signal,
       25_000,
     ),
