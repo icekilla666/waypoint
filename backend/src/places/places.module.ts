@@ -15,6 +15,7 @@ import {
   PlacePagesController,
 } from './place-pages.controller';
 import { TripCoverController } from './trip-cover.controller';
+import { DestinationsController } from './destinations.controller';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { TripCoverController } from './trip-cover.controller';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }]),
   ],
   controllers: [
+    DestinationsController,
     PlacesController,
     PlaceHighlightsController,
     PlacePagesController,

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
+import { citySelect } from '../cities/city.schema';
 import { PrismaService } from '../database/prisma.service';
 import { tripAccessWhere } from '../trips/trip-access';
 import { TripTransactionService } from '../trips/trip-transaction.service';
@@ -82,6 +83,44 @@ export class PlacesService {
     return { image: presentImage(photo) };
   }
 
+  async destinations(page: number, country?: string) {
+    const size = 12;
+    const [cities, countries] = await this.transactions.execute(() =>
+      this.prisma.$transaction([
+        this.prisma.city.findMany({
+          where: country ? { country } : {},
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          skip: (page - 1) * size,
+          take: size + 1,
+          select: citySelect,
+        }),
+        this.prisma.city.groupBy({
+          by: ['country'],
+          where: { country: { not: null } },
+          orderBy: { country: 'asc' },
+        }),
+      ]),
+    );
+    return {
+      items: cities.slice(0, size),
+      countries: countries.flatMap(({ country }) => (country ? [country] : [])),
+      hasMore: cities.length > size,
+    };
+  }
+
+  async destination(id: string) {
+    const city = await this.transactions.execute(() =>
+      this.prisma.city.findUnique({ where: { id }, select: citySelect }),
+    );
+    if (!city) throw new NotFoundException('Город не найден');
+    return city;
+  }
+
+  async destinationCover(id: string) {
+    const photo = await this.wiki.cityPhoto(await this.destination(id));
+    return { image: photo ? presentImage(photo) : null };
+  }
+
   private city(userId: string, tripId: string, cityId: string) {
     return this.transactions.execute(async () => {
       const selected = await this.prisma.tripCity.findFirst({
@@ -100,8 +139,20 @@ export class PlacesService {
 
   async search(userId: string, tripId: string, input: PlaceSearch) {
     const city = await this.city(userId, tripId, input.cityId);
-    const results = await this.provider.search(city, input);
+    const result = await this.nearby(city, input);
     await this.city(userId, tripId, input.cityId);
+    return result;
+  }
+
+  async explore(input: PlaceSearch) {
+    return this.nearby(await this.destination(input.cityId), input);
+  }
+
+  private async nearby(
+    city: { id: string; latitude: number; longitude: number },
+    input: PlaceSearch,
+  ) {
+    const results = await this.provider.search(city, input);
     return {
       cityId: city.id,
       radiusMeters: 10000,
@@ -122,6 +173,14 @@ export class PlacesService {
           distanceMeters: place.dist ?? null,
         })),
     };
+  }
+
+  async destinationPlace(cityId: string, providerId: string) {
+    const city = await this.destination(cityId);
+    const place = await this.resolve(providerId);
+    if (placeDistance(city, place) > 10100)
+      throw new NotFoundException('Место не найдено рядом с выбранным городом');
+    return presentPlace(place);
   }
 
   async details(

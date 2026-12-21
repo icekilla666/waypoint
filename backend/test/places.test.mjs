@@ -698,3 +698,122 @@ test('гостям доступны только анонсы мест с фот
   }
   assert.equal((await fetch(base + '/places/' + place.id)).status, 401);
 });
+
+test('направления показывают только города, поддерживают страны и страницы', async (context) => {
+  const { base, prisma, prefix, cookies } = await setup(context);
+  const headers = { Cookie: cookies[0] };
+  const path = base + '/destinations';
+  await prisma.city.createMany({
+    data: Array.from({ length: 13 }, (_, index) => ({
+      providerId: prefix + '-catalog-' + index,
+      name: 'Город ' + String(index).padStart(2, '0'),
+      country: prefix,
+      latitude: 0,
+      longitude: 0,
+    })),
+  });
+  assert.equal((await fetch(path)).status, 401);
+  assert.equal((await fetch(path + '?page=0', { headers })).status, 400);
+  const getPage = async (page) =>
+    (
+      await fetch(path + '?country=' + prefix + '&page=' + page, { headers })
+    ).json();
+  const first = await getPage(1);
+  const last = await getPage(2);
+  assert.ok(first.countries.includes(prefix));
+  assert.equal(first.hasMore, true);
+  assert.equal(first.items.length, 12);
+  assert.equal(last.hasMore, false);
+  assert.equal(last.items.length, 1);
+  assert.equal(last.items[0].name, 'Город 12');
+  const city = first.items[0];
+  assert.deepEqual(Object.keys(city).sort(), [
+    'country',
+    'countryCode',
+    'id',
+    'latitude',
+    'longitude',
+    'name',
+    'region',
+  ]);
+  assert.deepEqual(
+    await (await fetch(path + '/' + city.id, { headers })).json(),
+    city,
+  );
+});
+
+test('без путешествия можно найти и открыть место, чужая поездка остаётся закрытой', async (context) => {
+  const {
+    base,
+    cookies,
+    cities,
+    requests,
+    send,
+    path,
+    query,
+    providerId,
+    prisma,
+    users,
+  } = await places(context);
+  const headers = { Cookie: cookies[1] };
+  const url = base + '/destinations/' + cities[0].id + '/places';
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal(
+    (await fetch(url + '?cityId=' + cities[1].id, { headers })).status,
+    400,
+  );
+  assert.equal((await fetch(url + '?category=bad', { headers })).status, 400);
+  assert.equal((await fetch(url + '?query=ab', { headers })).status, 400);
+  assert.equal(
+    (
+      await fetch(base + '/destinations/' + randomUUID() + '/places', {
+        headers,
+      })
+    ).status,
+    404,
+  );
+  assert.equal(requests.length, 0);
+  const found = await (
+    await fetch(url + '?category=museums', { headers })
+  ).json();
+  assert.equal(found.items[0].providerId, providerId);
+  assert.equal(requests[0].params.kinds, 'museums');
+  const detail = await (
+    await fetch(url + '/' + providerId, { headers })
+  ).json();
+  assert.equal(detail.providerId, providerId);
+  assert.ok(detail.image.url);
+  assert.equal(
+    (
+      await fetch(
+        base + '/destinations/' + cities[1].id + '/places/' + providerId,
+        { headers },
+      )
+    ).status,
+    404,
+  );
+  assert.equal((await send(path + query, undefined, cookies[1])).status, 404);
+  assert.equal(await prisma.trip.count({ where: { ownerId: users[1].id } }), 0);
+});
+
+test('обложка направления проверяет город и не требует создания поездки', async (context) => {
+  const { base, cities, cookies } = await places(context, {
+    wiki: () =>
+      Response.json({
+        query: {
+          pages: {
+            1: {
+              coordinates: [{ lat: 0, lon: 0, globe: 'earth' }],
+              pageimage: 'Example.jpg',
+            },
+          },
+        },
+      }),
+  });
+  const url = base + '/destinations/' + cities[0].id + '/cover';
+  assert.equal((await fetch(url)).status, 401);
+  const result = await (
+    await fetch(url, { headers: { Cookie: cookies[1] } })
+  ).json();
+  assert.equal(result.image.author, 'Автор & фотограф');
+});
