@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import { Home } from '@/features/home/home';
 
 export default function HomePage() {
-  redirect('/login');
+  return <Home />;
 }

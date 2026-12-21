@@ -40,7 +40,7 @@ test('параметр возврата не допускает внешние �
     '?next=/profile',
     '',
   ]) {
-    assert.equal(authReturnPath(search, hash), '/trips');
+    assert.equal(authReturnPath(search, hash), '/');
     assert.equal(authSwitchHref('/register', search, hash), '/register');
   }
 });
@@ -54,7 +54,32 @@ test('повреждённые ссылки не переносятся межд
     '#<script>',
   ]) {
     assert.equal(readInvitationToken(invalid), null);
-    assert.equal(authReturnPath('?next=invite', invalid), '/trips');
+    assert.equal(authReturnPath('?next=invite', invalid), '/');
     assert.equal(invitationAuthHref('/login', invalid), '/login');
+  }
+});
+
+test('после входа и регистрации сохраняется выбранное на главной действие', () => {
+  for (const next of [
+    'trips/new',
+    'trips',
+    'cities',
+    'favorites',
+    'places/a321f12b-c141-4237-9995-6d63fde6b7cd',
+  ]) {
+    const search = '?next=' + next;
+    assert.equal(authReturnPath(search, hash), '/' + next);
+    assert.equal(
+      authSwitchHref('/register', search, hash),
+      '/register' + search,
+    );
+  }
+  for (const next of [
+    'trips/new/..',
+    'places/../profile',
+    'places/invalid',
+    'cities%3Furl=evil',
+  ]) {
+    assert.equal(authReturnPath('?next=' + next, hash), '/');
   }
 });

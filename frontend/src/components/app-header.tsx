@@ -1,23 +1,32 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { LogOut } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
 import { AuthError, logout } from '@/features/auth/auth.api';
 
-export function AppHeader({ name }: { name: string }) {
+const navigation = [
+  { href: '/', label: 'Главная' },
+  { href: '/cities', label: 'Направления' },
+  { href: '/trips', label: 'Мои путешествия' },
+  { href: '/favorites', label: 'Избранное' },
+];
+
+export function AppHeader({ name }: { name?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const client = useQueryClient();
-  const exploring =
-    pathname === '/cities' ||
-    pathname.startsWith('/places/') ||
-    /^\/trips\/[^/]+\/places/.test(pathname);
+  const [open, setOpen] = useState(false);
+  const active =
+    pathname.startsWith('/places/') || /^\/trips\/[^/]+\/places/.test(pathname)
+      ? '/cities'
+      : '/' + pathname.split('/')[1];
   const exit = useMutation({
     mutationFn: logout,
     retry: false,
@@ -28,62 +37,83 @@ export function AppHeader({ name }: { name: string }) {
     },
   });
   return (
-    <header className="border-b border-border/60 bg-background">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-5 sm:px-8">
+    <header className="relative z-10 bg-background">
+      <div className="mx-auto flex max-w-[1392px] flex-wrap items-center justify-between gap-x-2 px-4 py-3 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Link
-          href="/trips"
-          aria-label="Waypoint — мои путешествия"
-          className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          href="/"
+          aria-label="Waypoint — главная"
+          onClick={() => setOpen(false)}
+          className="flex w-fit items-center gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          <Image src={logo} alt="" width={42} height={42} priority />
-          <span className="font-display text-[28px] font-bold tracking-[-1.2px] text-primary">
+          <Image
+            src={logo}
+            alt=""
+            width={42}
+            height={42}
+            priority
+            className="size-9 sm:size-11"
+          />
+          <span className="font-display text-[23px] font-bold tracking-[-1px] text-primary sm:text-[30px]">
             waypoint
           </span>
         </Link>
         <nav
+          id="navigation"
           aria-label="Основная навигация"
-          className="order-3 flex w-full flex-wrap gap-1 text-xs font-semibold sm:order-none sm:w-auto"
+          className={`order-3 mt-3 w-full flex-col gap-1 text-sm font-semibold lg:order-none lg:mt-0 lg:flex lg:w-auto lg:flex-row ${open ? 'flex' : 'hidden'}`}
         >
-          {[
-            { href: '/trips', label: 'Мои путешествия' },
-            { href: '/cities', label: 'Исследовать' },
-            { href: '/favorites', label: 'Избранное' },
-          ].map((item) => (
+          {navigation.map(({ href, label }) => (
             <Link
-              key={item.href}
-              href={item.href}
-              aria-current={
-                (
-                  item.href === '/cities'
-                    ? exploring
-                    : !exploring &&
-                      (pathname === item.href ||
-                        pathname.startsWith(`${item.href}/`))
-                )
-                  ? 'page'
-                  : undefined
+              key={href}
+              href={
+                name || href === '/' ? href : '/login?next=' + href.slice(1)
               }
-              className="rounded-full px-4 py-2.5 text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-primary"
+              onClick={() => setOpen(false)}
+              aria-current={active === href ? 'page' : undefined}
+              className="rounded-2xl px-4 py-3 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-primary xl:px-5"
             >
-              {item.label}
+              {label}
             </Link>
           ))}
         </nav>
-        <Link
-          href="/profile"
-          aria-label="Мой профиль"
-          className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/15 bg-secondary font-display text-lg font-bold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:ml-0"
-        >
-          {name.trim().charAt(0).toLocaleUpperCase('ru-RU')}
-        </Link>
-        <Button
-          variant="ghost"
-          disabled={exit.isPending || exit.isSuccess}
-          onClick={() => exit.mutate()}
-        >
-          <LogOut aria-hidden="true" />
-          {exit.isPending ? 'Выходим' : 'Выйти'}
-        </Button>
+        <div className="flex items-center gap-1 justify-self-end sm:gap-3">
+          {name ? (
+            <>
+              <Link
+                href="/profile"
+                aria-label="Мой профиль"
+                className="flex size-10 items-center justify-center rounded-full bg-secondary font-display text-lg font-bold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              >
+                {name.trim().charAt(0).toLocaleUpperCase('ru-RU')}
+              </Link>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={exit.isPending ? 'Выходим' : 'Выйти'}
+                title="Выйти"
+                disabled={exit.isPending || exit.isSuccess}
+                onClick={() => exit.mutate()}
+              >
+                <LogOut aria-hidden="true" />
+              </Button>
+            </>
+          ) : (
+            <Button asChild className="h-10 rounded-full px-4 sm:px-6">
+              <Link href="/login">Войти</Link>
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            aria-controls="navigation"
+            aria-expanded={open}
+            aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </Button>
+        </div>
       </div>
       {exit.error && (
         <p

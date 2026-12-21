@@ -8,10 +8,23 @@ export function invitationAuthHref(path: '/login' | '/register', hash: string) {
 }
 
 export function authReturnPath(search: string, hash: string) {
-  const token = readInvitationToken(hash);
-  return new URLSearchParams(search).get('next') === 'invite' && token
-    ? `/invite#${token}`
-    : '/trips';
+  const next = new URLSearchParams(search).get('next');
+  if (next === 'invite' && readInvitationToken(hash)) return '/invite' + hash;
+  if (
+    next === 'cities' ||
+    next === 'trips' ||
+    next === 'trips/new' ||
+    next === 'favorites'
+  )
+    return '/' + next;
+  if (
+    next &&
+    /^places\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      next,
+    )
+  )
+    return '/' + next;
+  return '/';
 }
 
 export function authSwitchHref(
@@ -19,7 +32,8 @@ export function authSwitchHref(
   search: string,
   hash: string,
 ) {
-  return authReturnPath(search, hash) === '/trips'
-    ? path
-    : invitationAuthHref(path, hash);
+  const destination = authReturnPath(search, hash);
+  if (destination === '/') return path;
+  if (destination.startsWith('/invite#')) return invitationAuthHref(path, hash);
+  return path + '?next=' + destination.slice(1);
 }
