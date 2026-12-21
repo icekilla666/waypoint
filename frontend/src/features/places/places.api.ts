@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { requestTrip, TripError } from '@/features/trips/trips.api';
 
-const imageSchema = z.object({
+export const imageSchema = z.object({
   url: z.url().refine((value) => {
     const url = new URL(value);
     return (

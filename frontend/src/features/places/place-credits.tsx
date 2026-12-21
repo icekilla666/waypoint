@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { SourceCredits } from '@/components/source-credits';
 import type { Place } from './places.api';
 
@@ -46,23 +47,34 @@ export function PlaceCredits({
           )}
         </p>
       )}
-      {place.image && (
-        <p>
-          Фото{place.image.author ? ` · ${place.image.author}` : ''} ·{' '}
-          <a href={place.image.sourceUrl} target="_blank" rel="noreferrer">
-            Источник
-          </a>
-          {place.image.license && place.image.licenseUrl && (
-            <>
-              {' '}
-              ·{' '}
-              <a href={place.image.licenseUrl} target="_blank" rel="noreferrer">
-                {place.image.license}
-              </a>
-            </>
-          )}
-        </p>
-      )}
+      {place.image && <ImageCredit image={place.image} />}
     </SourceCredits>
+  );
+}
+
+export function ImageCredit({
+  image,
+  label = 'Фото',
+}: {
+  image: NonNullable<Place['image']>;
+  label?: ReactNode;
+}) {
+  return (
+    <p>
+      {label}
+      {image.author ? ` · ${image.author}` : ''} ·{' '}
+      <a href={image.sourceUrl} target="_blank" rel="noreferrer">
+        Источник
+      </a>
+      {image.license && image.licenseUrl && (
+        <>
+          {' '}
+          ·{' '}
+          <a href={image.licenseUrl} target="_blank" rel="noreferrer">
+            {image.license}
+          </a>
+        </>
+      )}
+    </p>
   );
 }

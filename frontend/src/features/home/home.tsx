@@ -7,7 +7,7 @@ import Link from 'next/link';
 
 import positano from '@/assets/positano.jpg';
 import { AppHeader } from '@/components/app-header';
-import { SourceCredits } from '@/components/source-credits';
+import { Collections } from './collections';
 import { Button } from '@/components/ui/button';
 import {
   AuthError,
@@ -113,26 +113,7 @@ export function Home() {
               </Button>
             </div>
           )}
-          <SourceCredits>
-            <p>
-              Позитано ·{' '}
-              <a
-                href="https://unsplash.com/photos/a-view-of-a-town-on-the-edge-of-a-cliff-IuvZ3QXgwXQ"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Kristijan Nikodinovski
-              </a>{' '}
-              ·{' '}
-              <a
-                href="https://unsplash.com/license"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Unsplash License
-              </a>
-            </p>
-          </SourceCredits>
+          <Collections userId={user?.id} />
         </div>
       </main>
     </>
