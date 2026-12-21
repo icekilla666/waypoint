@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import { readResponse } from '../common/read-response';
+import { placeDistance } from './place-distance';
 import {
   imageUrl,
   licenseUrl,
@@ -58,6 +59,73 @@ export type PlaceImage = {
 @Injectable()
 export class WikiService {
   private nextRequestAt = 0;
+  private readonly cityPhotos = new Map<
+    string,
+    { expiresAt: number; photo: Promise<PlaceImage | null> }
+  >();
+
+  cityPhoto(city: { name: string; latitude: number; longitude: number }) {
+    const key = JSON.stringify([city.name, city.latitude, city.longitude]);
+    const cached = this.cityPhotos.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.photo;
+    if (this.cityPhotos.size >= 256) {
+      const oldest = this.cityPhotos.keys().next().value;
+      if (oldest !== undefined) this.cityPhotos.delete(oldest);
+    }
+    const entry = {
+      expiresAt: Date.now() + 60_000,
+      photo: this.loadCityPhoto(city).then((image) => {
+        if (image) entry.expiresAt = Date.now() + 24 * 3600_000;
+        return image;
+      }),
+    };
+    this.cityPhotos.set(key, entry);
+    return entry.photo;
+  }
+
+  private async loadCityPhoto(city: {
+    name: string;
+    latitude: number;
+    longitude: number;
+  }) {
+    if (city.name.includes('|')) return null;
+    const parsed = z
+      .object({
+        query: z.object({
+          pages: z.record(
+            z.string(),
+            z.object({
+              pageimage: z.string().max(500),
+              coordinates: z.array(
+                z.object({
+                  lat: z.number().min(-90).max(90),
+                  lon: z.number().min(-180).max(180),
+                  globe: z.literal('earth'),
+                }),
+              ),
+            }),
+          ),
+        }),
+      })
+      .safeParse(
+        await this.request('https://ru.wikipedia.org', {
+          prop: 'coordinates|pageimages',
+          titles: city.name,
+          piprop: 'name',
+          redirects: '1',
+        }),
+      );
+    if (!parsed.success) return null;
+    const page = Object.values(parsed.data.query.pages)[0];
+    const point = page?.coordinates[0];
+    if (
+      !page ||
+      !point ||
+      placeDistance(city, { latitude: point.lat, longitude: point.lon }) > 10000
+    )
+      return null;
+    return (await this.photo(page.pageimage)).image;
+  }
 
   async article(value: string) {
     const page = wikipediaPage(value);

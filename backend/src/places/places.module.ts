@@ -11,6 +11,7 @@ import { WikiService } from './wiki.service';
 import { MapsModule } from '../maps/maps.module';
 import { PlaceArticlesService } from './place-articles.service';
 import { PlacePagesController } from './place-pages.controller';
+import { TripCoverController } from './trip-cover.controller';
 
 @Module({
   imports: [
@@ -20,7 +21,7 @@ import { PlacePagesController } from './place-pages.controller';
     MapsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }]),
   ],
-  controllers: [PlacesController, PlacePagesController],
+  controllers: [PlacesController, PlacePagesController, TripCoverController],
   providers: [
     PlaceProviderService,
     PlacesRateGuard,

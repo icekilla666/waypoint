@@ -10,7 +10,7 @@ import { tripAccessWhere } from '../trips/trip-access';
 import { TripTransactionService } from '../trips/trip-transaction.service';
 import { placeDistance } from './place-distance';
 import { placeSelect, type PlaceSearch } from './place.schema';
-import { presentPlace } from './place.presenter';
+import { imageSelect, presentImage, presentPlace } from './place.presenter';
 import { PlaceProviderService } from './place-provider.service';
 import { WikiService } from './wiki.service';
 import { providerImage, wikipediaPage } from './wiki-source';
@@ -27,6 +27,43 @@ export class PlacesService {
     private readonly provider: PlaceProviderService,
     private readonly wiki: WikiService,
   ) {}
+
+  async cover(userId: string, tripId: string) {
+    const where = { id: tripId, ...tripAccessWhere(userId) };
+    const trip = await this.transactions.execute(() =>
+      this.prisma.trip.findFirst({
+        where,
+        select: {
+          activities: {
+            where: {
+              place: { imageUrl: { not: null }, imageSourceUrl: { not: null } },
+            },
+            orderBy: [{ date: 'asc' }, { position: 'asc' }],
+            take: 1,
+            select: { place: { select: imageSelect } },
+          },
+          cities: {
+            orderBy: { position: 'asc' },
+            take: 1,
+            select: {
+              city: { select: { name: true, latitude: true, longitude: true } },
+            },
+          },
+        },
+      }),
+    );
+    if (!trip) throw new NotFoundException('Путешествие не найдено');
+    const place = trip.activities[0]?.place;
+    if (place) return { image: presentImage(place) };
+    const city = trip.cities[0]?.city;
+    const photo = city && (await this.wiki.cityPhoto(city));
+    if (!photo) return { image: null };
+    const accessible = await this.transactions.execute(() =>
+      this.prisma.trip.findFirst({ where, select: { id: true } }),
+    );
+    if (!accessible) throw new NotFoundException('Путешествие не найдено');
+    return { image: presentImage(photo) };
+  }
 
   private city(userId: string, tripId: string, cityId: string) {
     return this.transactions.execute(async () => {

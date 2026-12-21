@@ -625,3 +625,57 @@ test('карта отдельного места требует сессию и 
     400,
   );
 });
+
+test('обложка доступна участникам и использует фото места из плана', async (context) => {
+  const { send, cookies, trip, prisma, detailPath } = await places(context);
+  const path = '/' + trip.id + '/cover';
+  assert.equal((await send(path, undefined, cookies[1])).status, 404);
+  const place = await (await send(detailPath)).json();
+  await prisma.activity.create({
+    data: {
+      title: place.name,
+      date: new Date(trip.startDate),
+      position: 0,
+      tripId: trip.id,
+      placeId: place.id,
+    },
+  });
+  const response = await send(path);
+  assert.equal(response.status, 200);
+  assert.ok(place.image);
+  assert.deepEqual(await response.json(), { image: place.image });
+});
+
+for (const nearby of [true, false]) {
+  test(
+    nearby
+      ? 'фото города кешируется вместе с авторством'
+      : 'фото одноимённого города с другими координатами исключается',
+    async (context) => {
+      let calls = 0;
+      const { send, trip } = await places(context, {
+        wiki: () => {
+          calls++;
+          return Response.json({
+            query: {
+              pages: {
+                1: {
+                  coordinates: [
+                    { lat: nearby ? 0 : 20, lon: 0, globe: 'earth' },
+                  ],
+                  pageimage: 'Test.jpg',
+                },
+              },
+            },
+          });
+        },
+      });
+      const path = '/' + trip.id + '/cover';
+      const result = await (await send(path)).json();
+      if (nearby) assert.equal(result.image.author, 'Автор & фотограф');
+      else assert.equal(result.image, null);
+      assert.deepEqual(await (await send(path)).json(), result);
+      assert.equal(calls, 1);
+    },
+  );
+}

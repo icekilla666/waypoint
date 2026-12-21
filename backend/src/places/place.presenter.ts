@@ -1,30 +1,54 @@
 import type { Prisma } from '../generated/prisma/client';
 import { placeSelect } from './place.schema';
 
+export const imageSelect = {
+  imageUrl: true,
+  imageAuthor: true,
+  imageLicense: true,
+  imageLicenseUrl: true,
+  imageSourceUrl: true,
+} as const;
+
+export function presentImage(
+  image: Prisma.PlaceGetPayload<{ select: typeof imageSelect }>,
+) {
+  return image.imageUrl && image.imageSourceUrl
+    ? {
+        url: image.imageUrl,
+        author: image.imageAuthor,
+        license: image.imageLicense,
+        licenseUrl: image.imageLicenseUrl,
+        sourceUrl: image.imageSourceUrl,
+      }
+    : null;
+}
+
 export function presentPlace(
   place: Prisma.PlaceGetPayload<{ select: typeof placeSelect }>,
 ) {
   const {
-    imageUrl,
-    imageAuthor,
-    imageLicense,
-    imageLicenseUrl,
-    imageSourceUrl,
+    id,
+    providerId,
+    name,
+    kinds,
+    latitude,
+    longitude,
+    description,
+    descriptionUrl,
+    sourceUrl,
     fetchedAt,
-    ...rest
   } = place;
   return {
-    ...rest,
-    image:
-      imageUrl && imageSourceUrl
-        ? {
-            url: imageUrl,
-            author: imageAuthor,
-            license: imageLicense,
-            licenseUrl: imageLicenseUrl,
-            sourceUrl: imageSourceUrl,
-          }
-        : null,
+    id,
+    providerId,
+    name,
+    kinds,
+    latitude,
+    longitude,
+    description,
+    descriptionUrl,
+    sourceUrl,
+    image: presentImage(place),
     fetchedAt,
   };
 }
