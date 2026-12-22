@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { SourceCredits } from '@/components/source-credits';
 import { formatDistance } from '@/features/maps/route-format';
+import { visibleCards } from './visible-cards';
 import { ImageCredit } from './place-credits';
 import { placeLabels } from './place-labels';
 import type { PlaceResult } from './places.api';
@@ -22,15 +23,8 @@ export function PlaceResults({
 }) {
   const [list, setList] = useState(false);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
-  const withPhotos = items.filter(
-    (item) => item.image && !failed.has(item.image.url),
-  );
-  const visible = list
-    ? [
-        ...withPhotos,
-        ...items.filter((item) => !item.image || failed.has(item.image.url)),
-      ]
-    : withPhotos;
+  const withPhotos = visibleCards(items, false, failed);
+  const visible = list ? visibleCards(items, true, failed) : withPhotos;
   if (!items.length)
     return (
       <p role="status" className="py-8 text-sm text-muted-foreground">

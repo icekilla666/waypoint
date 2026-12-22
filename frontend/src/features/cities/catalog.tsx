@@ -1,6 +1,6 @@
 'use client';
 
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,11 +19,12 @@ import { useState } from 'react';
 import varenna from '@/assets/varenna.jpg';
 import { SourceCredits } from '@/components/source-credits';
 import { Button } from '@/components/ui/button';
+import { visibleCards } from '@/features/places/visible-cards';
 import { ImageCredit } from '@/features/places/place-credits';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { catalogQuery, type CatalogFilters } from './catalog-filters';
-import { CityCover, cityCoverOptions } from './city-cover';
-import { findDestinations, listDestinations } from './destinations.api';
+import { CityCover } from './city-cover';
+import { listDestinations } from './destinations.api';
 
 function CatalogBanner({ filters }: { filters: CatalogFilters }) {
   const router = useRouter();
@@ -105,23 +106,16 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
   const { q, country, page, view } = filters;
   const list = view === 'list';
   const query = useQuery({
-    queryKey: q
-      ? ['destination-search', q.toLowerCase()]
-      : ['destinations', country, page],
-    queryFn: ({ signal }) =>
-      q ? findDestinations(q, signal) : listDestinations(page, country, signal),
+    queryKey: ['destinations', filters],
+    queryFn: ({ signal }) => listDestinations(filters, signal),
     staleTime: q ? 600000 : 60000,
     refetchOnWindowFocus: false,
     retry: false,
   });
   useTripAuthError(query.error);
-  const cities = (query.data?.items ?? []).filter(
-    (city) => !country || city.country === country,
-  );
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const cities = visibleCards(query.data?.items ?? [], list, failed);
   const countries = query.data?.countries ?? [];
-  const covers = useQueries({
-    queries: cities.map((city) => cityCoverOptions(city.id)),
-  });
   const path = (change: Partial<CatalogFilters>) =>
     '/cities' + catalogQuery({ ...filters, ...change });
   const reset = path({ country: '', q: '', page: 1 });
@@ -178,7 +172,9 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                     aria-label={mode === 'grid' ? 'Сетка' : 'Список'}
                     aria-pressed={mode === view}
                     onClick={() =>
-                      router.replace(path({ view: mode }), { scroll: false })
+                      router.replace(path({ view: mode, page: 1 }), {
+                        scroll: false,
+                      })
                     }
                   >
                     <Icon aria-hidden="true" />
@@ -221,14 +217,15 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                   : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3'
               }
             >
-              {cities.map((city, index) => {
-                const photo = covers[index]?.data;
+              {cities.map((city) => {
+                const photo = city.image;
                 const subtitle = [city.region, city.country]
                   .filter((value) => value && value !== city.name)
                   .join(', ');
                 return (
                   <Link
                     key={city.id}
+                    prefetch={false}
                     href={'/cities/' + city.id + catalogQuery(filters)}
                     className={`group relative isolate flex min-w-0 gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${list ? 'items-center py-4' : 'min-h-56 items-end overflow-hidden rounded-[1.35rem] bg-primary p-6 text-white xl:min-h-64'}`}
                   >
@@ -239,7 +236,13 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                           : 'absolute inset-0 -z-10'
                       }
                     >
-                      <CityCover key={photo?.url} url={photo?.url} />
+                      <CityCover
+                        key={photo?.url}
+                        url={photo?.url}
+                        onFailure={(url) =>
+                          setFailed((current) => new Set(current).add(url))
+                        }
+                      />
                       {!list && (
                         <div className="absolute inset-0 bg-linear-to-t from-[#081d16]/95 via-[#081d16]/20 to-transparent" />
                       )}
@@ -270,6 +273,12 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                 );
               })}
             </div>
+          ) : !list && query.data.total > 0 ? (
+            <Button asChild variant="ghost">
+              <Link scroll={false} href={path({ view: 'list', page: 1 })}>
+                Показать города без фотографий
+              </Link>
+            </Button>
           ) : (
             <p role="status" className="py-10 text-muted-foreground">
               {q || country
@@ -277,6 +286,19 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                 : 'Начните с поиска города'}
             </p>
           )}
+          {!list &&
+            cities.length > 0 &&
+            query.data &&
+            query.data.total > query.data.illustrated &&
+            !query.data.hasMore && (
+              <Link
+                className="mt-6 inline-flex text-sm font-bold text-primary hover:underline"
+                scroll={false}
+                href={path({ view: 'list', page })}
+              >
+                Весь список · {query.data.total}
+              </Link>
+            )}
           {(page > 1 || query.data?.hasMore) && (
             <nav
               aria-label="Страницы каталога"
@@ -339,8 +361,8 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
               Unsplash License
             </a>
           </p>
-          {cities.map((city, index) => {
-            const image = covers[index]?.data;
+          {cities.map((city) => {
+            const image = city.image;
             return (
               image && (
                 <ImageCredit key={city.id} label={city.name} image={image} />

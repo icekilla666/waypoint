@@ -16,7 +16,7 @@ import {
   type PlaceSearch,
 } from '@/features/places/places.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
-import { CityCover, useCityCover } from './city-cover';
+import { CityCover } from './city-cover';
 import { getDestination } from './destinations.api';
 
 function Sights({ cityId }: { cityId: string }) {
@@ -167,7 +167,7 @@ export function Destination({
     retry: false,
   });
   useTripAuthError(city.error);
-  const cover = useCityCover(id, city.isSuccess);
+
   if (city.isPending)
     return (
       <p
@@ -189,7 +189,7 @@ export function Destination({
         </Link>
       </div>
     );
-  const { name, country, region } = city.data;
+  const { name, country, region, image: cover } = city.data;
   return (
     <>
       <section className="relative isolate overflow-hidden bg-primary text-white">

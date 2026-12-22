@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { TripError } from '@/features/trips/trips.api';
-import { citySchema, CitySearchError, searchCities } from './cities.api';
+import { imageSchema } from '@/features/places/image.schema';
+import type { CatalogFilters } from './catalog-filters';
+import { citySchema } from './cities.api';
 
 export async function requestDestination(
   path: string,
@@ -32,8 +34,10 @@ export async function requestDestination(
   return response.json().catch(() => null);
 }
 
+const destinationSchema = citySchema.extend({ image: imageSchema.nullable() });
+
 export async function getDestination(id: string, signal: AbortSignal) {
-  const result = citySchema.safeParse(
+  const result = destinationSchema.safeParse(
     await requestDestination('/' + encodeURIComponent(id), signal),
   );
   if (!result.success || result.data.id !== id)
@@ -44,36 +48,24 @@ export async function getDestination(id: string, signal: AbortSignal) {
 export const destinationId = z.uuidv4();
 
 const catalogSchema = z.object({
-  items: citySchema.array(),
+  items: destinationSchema.array(),
+  total: z.number().int().nonnegative(),
+  illustrated: z.number().int().nonnegative(),
   countries: z.string().array(),
   hasMore: z.boolean(),
 });
 
 export async function listDestinations(
-  page: number,
-  country: string,
+  { page, country, q, view }: CatalogFilters,
   signal: AbortSignal,
 ) {
-  const params = new URLSearchParams({ page: String(page) });
+  const params = new URLSearchParams({ page: String(page), view });
   if (country) params.set('country', country);
+  if (q) params.set('query', q);
   const result = catalogSchema.safeParse(
-    await requestDestination('?' + params, signal),
+    await requestDestination('?' + params, signal, 25000),
   );
   if (!result.success)
     throw new TripError('Не удалось получить список направлений', 502);
   return result.data;
-}
-
-export async function findDestinations(query: string, signal: AbortSignal) {
-  try {
-    const items = await searchCities(query, signal);
-    const countries = [
-      ...new Set(items.flatMap((city) => (city.country ? [city.country] : []))),
-    ].sort((a, b) => a.localeCompare(b, 'ru'));
-    return { items, countries, hasMore: false };
-  } catch (error) {
-    if (error instanceof CitySearchError)
-      throw new TripError(error.message, error.status);
-    throw error;
-  }
 }

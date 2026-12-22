@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { imageSchema, placeSchema } from '@/features/places/places.api';
+import { imageSchema } from '@/features/places/image.schema';
+import { placeSchema } from '@/features/places/places.api';
 import { requestTrip, tripSchema, TripError } from '@/features/trips/trips.api';
 
 const upcoming = tripSchema.pick({
