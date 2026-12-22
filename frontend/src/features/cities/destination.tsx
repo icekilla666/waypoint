@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -212,6 +212,15 @@ export function Destination({
             <h1 className="max-w-4xl font-display text-5xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-7xl">
               {name}
             </h1>
+            <Button
+              asChild
+              className="mt-6 rounded-2xl bg-background text-primary hover:bg-secondary focus-visible:outline-white"
+            >
+              <Link href={'/trips/new?city=' + id}>
+                <Plus aria-hidden="true" />
+                Создать путешествие
+              </Link>
+            </Button>
           </div>
         </div>
       </section>

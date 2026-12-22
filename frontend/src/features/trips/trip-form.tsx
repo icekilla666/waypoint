@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowRight,
@@ -17,6 +17,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CitySearch } from '@/features/cities/city-search';
+import { getDestination } from '@/features/cities/destinations.api';
 import type { City } from '@/features/cities/cities.api';
 import {
   createTrip,
@@ -28,16 +29,47 @@ import {
 import { tripFormSchema, type TripFormValues } from './trip.schema';
 import { useTripAuthError } from './use-trip-auth-error';
 
+export function TripFromCity({ cityId }: { cityId: string }) {
+  const city = useQuery({
+    queryKey: ['destination', cityId],
+    queryFn: ({ signal }) => getDestination(cityId, signal),
+    staleTime: 600000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  useTripAuthError(city.error);
+  if (city.isPending)
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Загружаем город
+      </p>
+    );
+  if (!city.data)
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+        {city.error.message}
+        <Button variant="ghost" onClick={() => void city.refetch()}>
+          Повторить
+        </Button>
+      </div>
+    );
+  return <TripForm initialCity={city.data} />;
+}
+
 export function TripForm({
   trip,
+  initialCity,
   onReload,
 }: {
   trip?: Trip;
+  initialCity?: City;
   onReload?: () => void;
 }) {
   const router = useRouter();
   const client = useQueryClient();
-  const [cities, setCities] = useState<City[]>(trip?.cities ?? []);
+  const [cities, setCities] = useState<City[]>(
+    trip?.cities ?? (initialCity ? [initialCity] : []),
+  );
   const {
     register,
     handleSubmit,
@@ -52,7 +84,7 @@ export function TripForm({
       endDate: trip?.endDate ?? '',
       currency: trip?.currency ?? 'RUB',
       budget: trip?.budget ?? '',
-      cityIds: trip?.cities.map((city) => city.id) ?? [],
+      cityIds: cities.map((city) => city.id),
     },
   });
   const mutation = useMutation({
