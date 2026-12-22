@@ -23,6 +23,11 @@ export type PlaceSearch = z.infer<typeof placeSearchSchema>;
 
 export const providerPlaceSchema = z.object({
   xid: providerIdSchema,
+  wikidata: z
+    .string()
+    .regex(/^Q[1-9]\d{0,14}$/)
+    .optional()
+    .catch(undefined),
   name: z.string().trim().max(200),
   kinds: z.string().max(1000),
   dist: z.number().nonnegative().optional(),

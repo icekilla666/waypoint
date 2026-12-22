@@ -1,127 +1,181 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, MapPin } from 'lucide-react';
+import { ArrowUpRight, LayoutGrid, List, MapPin } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { SourceCredits } from '@/components/source-credits';
 import { formatDistance } from '@/features/maps/route-format';
-import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
-import { getPlace } from './places.api';
-import { loadPlacePreview } from './preview-queue';
+import { ImageCredit } from './place-credits';
 import { placeLabels } from './place-labels';
-import { PlaceCredits } from './place-credits';
+import type { PlaceResult } from './places.api';
 
-type SearchPlace = {
-  providerId: string;
-  name: string;
-  kinds: string;
-  distanceMeters: number | null;
-};
-
-export function PlaceSearchCard({
+export function PlaceResults({
   tripId,
   cityId,
-  place,
-  index,
+  items,
 }: {
   tripId?: string;
   cityId: string;
-  place: SearchPlace;
-  index: number;
+  items: PlaceResult[];
 }) {
-  const element = useRef<HTMLElement>(null);
-  const [visible, setVisible] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '120px' },
+  const [list, setList] = useState(false);
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const withPhotos = items.filter(
+    (item) => item.image && !failed.has(item.image.url),
+  );
+  const visible = list
+    ? [
+        ...withPhotos,
+        ...items.filter((item) => !item.image || failed.has(item.image.url)),
+      ]
+    : withPhotos;
+  if (!items.length)
+    return (
+      <p role="status" className="py-8 text-sm text-muted-foreground">
+        Ничего не найдено
+      </p>
     );
-    if (element.current) observer.observe(element.current);
-    return () => observer.disconnect();
-  }, []);
-  const query = useQuery({
-    queryKey: ['place', tripId, cityId, place.providerId],
-    queryFn: ({ signal }) =>
-      loadPlacePreview(
-        () => getPlace(tripId, cityId, place.providerId, signal),
-        signal,
-      ),
-    enabled: visible,
-    retry: false,
-    staleTime: 300_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-  useTripAuthError(query.error);
-  const image = query.data?.image;
-  const href = query.data
-    ? `/places/${query.data.id}${tripId ? '' : '?city=' + cityId}`
-    : tripId
-      ? `/trips/${tripId}/places/${place.providerId}?${new URLSearchParams({ city: cityId })}`
-      : `/cities/${cityId}/places/${place.providerId}`;
   return (
-    <article
-      ref={element}
-      className="group overflow-hidden rounded-[1.4rem] border border-border/70 bg-card shadow-[0_8px_32px_-24px_#222b2640]"
-    >
-      <Link
-        href={href}
-        className="block rounded-[1.4rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+    <>
+      <div className="my-5 flex flex-wrap items-center justify-between gap-3">
+        <p role="status" className="text-sm text-muted-foreground">
+          {list
+            ? 'Всего мест: ' + items.length
+            : 'Мест с фото: ' + withPhotos.length + ' из ' + items.length}
+        </p>
+        <div
+          role="group"
+          aria-label="Вид выдачи"
+          className="flex items-center gap-1"
+        >
+          <Button
+            size="icon"
+            aria-label="Сетка с фото"
+            variant={list ? 'ghost' : 'default'}
+            aria-pressed={!list}
+            onClick={() => setList(false)}
+          >
+            <LayoutGrid aria-hidden="true" />
+          </Button>
+          <Button
+            className="h-10"
+            variant={list ? 'default' : 'ghost'}
+            aria-pressed={list}
+            onClick={() => setList(true)}
+          >
+            <List aria-hidden="true" />
+            Весь список
+          </Button>
+        </div>
+      </div>
+      <div
+        className={
+          list
+            ? 'divide-y divide-border'
+            : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+        }
       >
-        <div className="relative aspect-[4/3] overflow-hidden bg-secondary/60">
-          {image && !failed ? (
-            <Image
-              src={image.url}
-              alt={place.name}
-              fill
-              unoptimized
-              sizes="(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
-              onError={() => setFailed(true)}
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(ellipse_at_bottom_right,#d49b6533,transparent_65%)]">
-              <MapPin
-                aria-hidden="true"
-                className={`size-9 text-primary/35 ${query.isFetching ? 'animate-pulse motion-reduce:animate-none' : ''}`}
-              />
-              <span className="absolute left-5 top-4 font-display text-6xl text-primary/10">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-            </div>
-          )}
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/50 to-transparent p-4 pt-12">
-            <span className="rounded-full bg-background/95 px-3 py-1 text-[10px] font-semibold text-primary">
-              {placeLabels(place.kinds)[0] ?? 'Место'}
-            </span>
-            <span className="flex size-8 items-center justify-center rounded-full bg-background/95 text-primary">
-              <ArrowUpRight aria-hidden="true" className="size-4" />
-            </span>
-          </div>
-        </div>
-        <div className="p-5">
-          <h2 className="font-display text-[1.55rem] leading-tight tracking-tight wrap-anywhere">
-            {place.name}
-          </h2>
-          {place.distanceMeters !== null && (
-            <p className="mt-3 text-[11px] text-muted-foreground">
-              {formatDistance(place.distanceMeters)} от центра
-            </p>
-          )}
-        </div>
-      </Link>
-      {query.data && (
-        <div className="px-5 pb-3">
-          <PlaceCredits place={query.data} />
-        </div>
+        {visible.map((place) => {
+          const url = place.image?.url;
+          const href = place.id
+            ? '/places/' + place.id + (tripId ? '' : '?city=' + cityId)
+            : tripId
+              ? '/trips/' +
+                tripId +
+                '/places/' +
+                place.providerId +
+                '?city=' +
+                cityId
+              : '/cities/' + cityId + '/places/' + place.providerId;
+          return (
+            <Link
+              key={place.providerId}
+              prefetch={false}
+              href={href}
+              className={`group flex min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${list ? 'items-center gap-4 py-4' : 'flex-col overflow-hidden rounded-[1.4rem] bg-card shadow-[0_8px_32px_-24px_#222b2640]'}`}
+            >
+              <div
+                className={`relative overflow-hidden bg-secondary ${list ? 'grid h-16 w-20 shrink-0 place-items-center rounded-xl sm:h-24 sm:w-36' : 'aspect-[4/3]'}`}
+              >
+                {url && !failed.has(url) ? (
+                  <Image
+                    src={url}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+                    onError={() =>
+                      setFailed((current) => new Set(current).add(url))
+                    }
+                  />
+                ) : (
+                  <MapPin className="text-primary" aria-hidden="true" />
+                )}
+                {!list && (
+                  <span className="absolute bottom-4 left-4 rounded-full bg-background/95 px-3 py-1 text-xs font-semibold text-primary">
+                    {placeLabels(place.kinds)[0] ?? 'Место'}
+                  </span>
+                )}
+              </div>
+              <div className={list ? 'min-w-0 flex-1' : 'p-5'}>
+                <h3 className="font-display text-xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-2xl">
+                  {place.name}
+                </h3>
+                {place.distanceMeters !== null && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {formatDistance(place.distanceMeters)} от центра
+                  </p>
+                )}
+              </div>
+              {list && (
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-primary"
+                />
+              )}
+            </Link>
+          );
+        })}
+      </div>
+      {!visible.length && (
+        <Button variant="ghost" onClick={() => setList(true)}>
+          Показать места без фотографий
+        </Button>
       )}
-    </article>
+      {!!withPhotos.length && (
+        <SourceCredits>
+          <p>
+            Фотографии ·{' '}
+            <a
+              href="https://commons.wikimedia.org/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Wikimedia Commons
+            </a>{' '}
+            ·{' '}
+            <a
+              href="https://www.wikidata.org/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Wikidata
+            </a>
+          </p>
+          {withPhotos.map(
+            (place) =>
+              place.image && (
+                <ImageCredit
+                  key={place.providerId}
+                  label={place.name}
+                  image={place.image}
+                />
+              ),
+          )}
+        </SourceCredits>
+      )}
+    </>
   );
 }

@@ -9,7 +9,7 @@ import { SourceCredits } from '@/components/source-credits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ImageCredit } from '@/features/places/place-credits';
-import { PlaceSearchCard } from '@/features/places/place-search-card';
+import { PlaceResults } from '@/features/places/place-search-card';
 import {
   placeCategories,
   searchPlaces,
@@ -128,9 +128,7 @@ function Sights({ cityId }: { cityId: string }) {
             className="my-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
             role="status"
           >
-            {search.data.items.length
-              ? `Показано мест: ${search.data.items.length} · До ${search.data.radiusMeters / 1000} км от центра`
-              : 'Ничего не найдено'}
+            До {search.data.radiusMeters / 1000} км от центра
             {(input.query || input.category !== 'interesting_places') && (
               <button
                 className="font-semibold text-primary hover:underline"
@@ -148,16 +146,7 @@ function Sights({ cityId }: { cityId: string }) {
               </button>
             )}
           </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {search.data.items.map((place, index) => (
-              <PlaceSearchCard
-                key={place.providerId}
-                cityId={cityId}
-                place={place}
-                index={index}
-              />
-            ))}
-          </div>
+          <PlaceResults cityId={cityId} items={search.data.items} />
         </>
       )}
     </section>

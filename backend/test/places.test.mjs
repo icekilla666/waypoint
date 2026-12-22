@@ -26,6 +26,8 @@ async function places(context, options = {}) {
   const nativeFetch = fetch;
   context.mock.method(globalThis, 'fetch', (input, config) => {
     const url = new URL(input);
+    if (url.hostname === 'www.wikidata.org')
+      return Promise.resolve(options.wikidata(url));
     if (url.hostname === 'maps.geoapify.com')
       return Promise.resolve(
         new Response(
@@ -816,4 +818,121 @@ test('обложка направления проверяет город и н�
     await fetch(url, { headers: { Cookie: cookies[1] } })
   ).json();
   assert.equal(result.image.author, 'Автор & фотограф');
+});
+
+test('двадцать мест загружаются без запросов отдельных карточек, фото сопоставляются по названиям и координатам', async (context) => {
+  let wikiCalls = 0;
+  let commonsCalls = 0;
+  const { send, path, query, requests, providerId } = await places(context, {
+    provider: (_url, item) =>
+      Response.json(
+        Array.from({ length: 20 }, (_, i) => ({
+          ...item,
+          xid: item.xid + i,
+          name: 'Музей ' + i,
+        })),
+      ),
+    wiki: (url) => {
+      wikiCalls++;
+      assert.equal(url.searchParams.get('titles').split('|').length, 20);
+      return Response.json({
+        query: {
+          redirects: [{ from: 'Музей 9', to: 'Новый музей' }],
+          pages: {
+            1: {
+              title: 'Новый музей',
+              pageimage: 'Nine.jpg',
+              coordinates: [{ lat: 0.001, lon: 0.002, globe: 'earth' }],
+            },
+            2: {
+              title: 'Музей 3',
+              pageimage: 'Three.jpg',
+              coordinates: [{ lat: 0.001, lon: 0.002, globe: 'earth' }],
+            },
+            3: {
+              title: 'Музей 5',
+              pageimage: 'Far.jpg',
+              coordinates: [{ lat: 50, lon: 20, globe: 'earth' }],
+            },
+          },
+        },
+      });
+    },
+    commons: (url) => {
+      commonsCalls++;
+      assert.equal(
+        url.searchParams.get('titles'),
+        'File:Three.jpg|File:Nine.jpg',
+      );
+      const file = (name) => ({
+        title: 'File:' + name,
+        imageinfo: [
+          {
+            url: 'https://upload.wikimedia.org/wikipedia/commons/a/' + name,
+            extmetadata: {
+              Artist: { value: 'Автор' },
+              LicenseShortName: { value: 'Public domain' },
+            },
+          },
+        ],
+      });
+      return Response.json({
+        query: { pages: { 1: file('Nine.jpg'), 2: file('Three.jpg') } },
+      });
+    },
+  });
+  const result = await (await send(path + query)).json();
+  assert.equal(result.items.length, 20);
+  assert.equal(result.items[0].providerId, providerId + '3');
+  assert.match(result.items[0].image.url, /Three.jpg$/);
+  assert.match(result.items[1].image.url, /Nine.jpg$/);
+  assert.ok(result.items.slice(2).every((item) => item.image === null));
+  assert.deepEqual(await (await send(path + query)).json(), result);
+  assert.equal(requests.length, 1);
+  assert.equal(wikiCalls, 1);
+  assert.equal(commonsCalls, 1);
+});
+
+test('готовая фотография попадает в выдачу без повторного обращения за деталями', async (context) => {
+  const { send, path, query, detailPath, requests } = await places(context);
+  const detail = await (await send(detailPath)).json();
+  const result = await (await send(path + query)).json();
+  assert.equal(result.items[0].id, detail.id);
+  assert.deepEqual(result.items[0].image, detail.image);
+  assert.equal(requests.length, 2);
+});
+
+test('снимок по идентификатору доступен в выдаче и при открытии места без повторной загрузки', async (context) => {
+  let lookups = 0;
+  const { send, path, query, detailPath } = await places(context, {
+    provider: (url, item, detail) =>
+      Response.json(
+        url.pathname.includes('/xid/')
+          ? { ...detail, wikipedia: undefined }
+          : [{ ...item, wikidata: 'Q123' }],
+      ),
+    wikidata: (url) => {
+      lookups++;
+      assert.equal(url.searchParams.get('ids'), 'Q123');
+      return Response.json({
+        entities: {
+          Q123: {
+            claims: {
+              P18: [
+                {
+                  rank: 'preferred',
+                  mainsnak: { datavalue: { value: 'Test.jpg' } },
+                },
+              ],
+            },
+          },
+        },
+      });
+    },
+  });
+  const result = await (await send(path + query)).json();
+  assert.ok(result.items[0].image);
+  const detail = await (await send(detailPath)).json();
+  assert.deepEqual(result.items[0].image, detail.image);
+  assert.equal(lookups, 1);
 });

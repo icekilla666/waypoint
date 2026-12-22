@@ -51,9 +51,14 @@ const searchSchema = z.object({
         latitude: true,
         longitude: true,
       })
-      .extend({ distanceMeters: z.number().nonnegative().nullable() }),
+      .extend({
+        id: z.uuid().nullable(),
+        image: imageSchema.nullable(),
+        distanceMeters: z.number().nonnegative().nullable(),
+      }),
   ),
 });
+export type PlaceResult = z.infer<typeof searchSchema>['items'][number];
 export type Place = z.infer<typeof placeSchema>;
 export const placeCategories = {
   interesting_places: 'Все места',
@@ -132,6 +137,7 @@ export async function searchPlaces(
       '?' +
         new URLSearchParams({ query: input.query, category: input.category }),
       signal,
+      25_000,
     ),
   );
   if (!parsed.success || parsed.data.cityId !== input.cityId)

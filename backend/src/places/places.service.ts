@@ -153,26 +153,51 @@ export class PlacesService {
     input: PlaceSearch,
   ) {
     const results = await this.provider.search(city, input);
-    return {
-      cityId: city.id,
-      radiusMeters: 10000,
-      items: results
-        .filter(
-          (place) =>
-            placeDistance(city, {
-              latitude: place.point.lat,
-              longitude: place.point.lon,
-            }) <= 10100,
-        )
-        .map((place) => ({
-          providerId: place.xid,
-          name: place.name,
-          kinds: place.kinds,
+
+    const nearby = results.filter(
+      (place) =>
+        placeDistance(city, {
           latitude: place.point.lat,
           longitude: place.point.lon,
-          distanceMeters: place.dist ?? null,
-        })),
-    };
+        }) <= 10100,
+    );
+    const stored = await this.transactions.execute(() =>
+      this.prisma.place.findMany({
+        where: { providerId: { in: nearby.map((place) => place.xid) } },
+        select: { id: true, providerId: true, ...imageSelect },
+      }),
+    );
+    const byId = new Map(stored.map((place) => [place.providerId, place]));
+    const items = nearby.map((place) => {
+      const record = byId.get(place.xid);
+      return {
+        id: record?.id ?? null,
+        providerId: place.xid,
+        name: place.name,
+        kinds: place.kinds,
+        latitude: place.point.lat,
+        longitude: place.point.lon,
+        distanceMeters: place.dist ?? null,
+        image: record ? presentImage(record) : null,
+      };
+    });
+    const missing = items.filter((item) => !item.image);
+    const identifiers = new Map(
+      nearby.map((place) => [place.xid, place.wikidata]),
+    );
+    const photos = await this.wiki.previewPhotos(
+      missing.map((item) => ({
+        ...item,
+        wikidata: identifiers.get(item.providerId),
+      })),
+      400,
+    );
+    missing.forEach((item, index) => {
+      const photo = photos[index];
+      if (photo) item.image = presentImage(photo);
+    });
+    items.sort((a, b) => Number(!!b.image) - Number(!!a.image));
+    return { cityId: city.id, radiusMeters: 10000, items };
   }
 
   async destinationPlace(cityId: string, providerId: string) {
@@ -241,6 +266,10 @@ export class PlacesService {
         place = await request;
       }
     }
+    if (!place.imageUrl) {
+      const photo = await this.wiki.cachedPhoto(providerId);
+      if (photo) return { ...place, ...photo };
+    }
     return place;
   }
 
@@ -250,6 +279,7 @@ export class PlacesService {
     const sourceUrl = `https://opentripmap.com/ru/card/${encodeURIComponent(providerId)}`;
     const photo =
       wiki.image ??
+      (await this.wiki.cachedPhoto(providerId)) ??
       (!wiki.imageUnavailable
         ? (providerImage(detail.image, sourceUrl) ??
           providerImage(detail.preview?.source, sourceUrl))

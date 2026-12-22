@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { getTrip, tripKeys, type Trip } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { placeCategories, searchPlaces, type PlaceSearch } from './places.api';
-import { PlaceSearchCard } from './place-search-card';
+import { PlaceResults } from './place-search-card';
 import { SourceCredits } from '@/components/source-credits';
 
 const schema = z.object({
@@ -166,23 +166,11 @@ function PlacesSearch({ trip }: { trip: Trip }) {
         </p>
       )}
       {search.isSuccess && !search.isFetching && (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {search.data.items.length ? (
-            search.data.items.map((place, index) => (
-              <PlaceSearchCard
-                key={`${submitted!.cityId}-${place.providerId}`}
-                tripId={trip.id}
-                cityId={submitted!.cityId}
-                place={place}
-                index={index}
-              />
-            ))
-          ) : (
-            <p className="col-span-full py-14 text-center text-sm text-muted-foreground">
-              Ничего не найдено — попробуйте другое название
-            </p>
-          )}
-        </div>
+        <PlaceResults
+          items={search.data.items}
+          cityId={search.data.cityId}
+          tripId={trip.id}
+        />
       )}
       <SourceCredits>
         <p>
