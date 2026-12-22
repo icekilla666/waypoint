@@ -164,7 +164,13 @@ function Sights({ cityId }: { cityId: string }) {
   );
 }
 
-export function Destination({ id }: { id: string }) {
+export function Destination({
+  id,
+  backHref,
+}: {
+  id: string;
+  backHref: string;
+}) {
   const city = useQuery({
     queryKey: ['destination', id],
     queryFn: ({ signal }) => getDestination(id, signal),
@@ -189,7 +195,7 @@ export function Destination({ id }: { id: string }) {
         <Button variant="ghost" onClick={() => void city.refetch()}>
           Повторить
         </Button>
-        <Link className="text-primary" href="/cities">
+        <Link className="text-primary" href={backHref}>
           К направлениям
         </Link>
       </div>
@@ -202,7 +208,7 @@ export function Destination({ id }: { id: string }) {
         <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#102b22]/95 via-[#102b22]/55 to-[#102b22]/10" />
         <div className="mx-auto flex min-h-72 max-w-[1392px] flex-col items-start justify-between gap-8 px-5 pt-7 pb-10 sm:min-h-80 sm:px-8 sm:pb-12">
           <Link
-            href="/cities"
+            href={backHref}
             className="inline-flex items-center gap-2 rounded-full bg-black/25 px-4 py-2 text-sm font-semibold backdrop-blur-md"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />

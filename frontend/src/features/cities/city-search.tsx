@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, LoaderCircle, MapPin, Plus, Search } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 
@@ -15,7 +14,7 @@ export function CitySearch({
   onSelect,
   selectedIds = [],
 }: {
-  onSelect?: (city: City) => void;
+  onSelect: (city: City) => void;
   selectedIds?: string[];
 }) {
   const id = useId();
@@ -127,33 +126,23 @@ export function CitySearch({
                           .join(', ') || 'Страна не указана'}
                       </p>
                     </div>
-                    {onSelect ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={selectedIds.includes(city.id)}
-                        aria-label={
-                          selectedIds.includes(city.id)
-                            ? `${city.name} уже добавлен`
-                            : `Добавить ${city.name}`
-                        }
-                        onClick={() => onSelect(city)}
-                      >
-                        {selectedIds.includes(city.id) ? (
-                          <Check aria-hidden="true" />
-                        ) : (
-                          <Plus aria-hidden="true" />
-                        )}
-                      </Button>
-                    ) : (
-                      <Link
-                        href={'/cities/' + city.id}
-                        className="shrink-0 rounded-lg px-2 py-3 text-sm font-bold text-primary hover:underline"
-                        aria-label={'Открыть город ' + city.name}
-                      >
-                        Открыть
-                      </Link>
-                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={selectedIds.includes(city.id)}
+                      aria-label={
+                        selectedIds.includes(city.id)
+                          ? `${city.name} уже добавлен`
+                          : `Добавить ${city.name}`
+                      }
+                      onClick={() => onSelect(city)}
+                    >
+                      {selectedIds.includes(city.id) ? (
+                        <Check aria-hidden="true" />
+                      ) : (
+                        <Plus aria-hidden="true" />
+                      )}
+                    </Button>
                   </li>
                 ))}
               </ul>

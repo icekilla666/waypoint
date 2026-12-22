@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -10,8 +10,8 @@ import { loadPlacePreview } from '@/features/places/preview-queue';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { requestDestination } from './destinations.api';
 
-export function useCityCover(id: string, enabled = true) {
-  const query = useQuery({
+export function cityCoverOptions(id: string, enabled = true) {
+  return queryOptions({
     queryKey: ['destination-cover', id],
     queryFn: ({ signal }) =>
       loadPlacePreview(async () => {
@@ -26,6 +26,10 @@ export function useCityCover(id: string, enabled = true) {
     retry: false,
     refetchOnWindowFocus: false,
   });
+}
+
+export function useCityCover(id: string, enabled = true) {
+  const query = useQuery(cityCoverOptions(id, enabled));
   useTripAuthError(query.error);
   return query.data;
 }

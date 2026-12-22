@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TripError } from '@/features/trips/trips.api';
-import { citySchema } from './cities.api';
+import { citySchema, CitySearchError, searchCities } from './cities.api';
 
 export async function requestDestination(
   path: string,
@@ -42,3 +42,38 @@ export async function getDestination(id: string, signal: AbortSignal) {
 }
 
 export const destinationId = z.uuidv4();
+
+const catalogSchema = z.object({
+  items: citySchema.array(),
+  countries: z.string().array(),
+  hasMore: z.boolean(),
+});
+
+export async function listDestinations(
+  page: number,
+  country: string,
+  signal: AbortSignal,
+) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (country) params.set('country', country);
+  const result = catalogSchema.safeParse(
+    await requestDestination('?' + params, signal),
+  );
+  if (!result.success)
+    throw new TripError('Не удалось получить список направлений', 502);
+  return result.data;
+}
+
+export async function findDestinations(query: string, signal: AbortSignal) {
+  try {
+    const items = await searchCities(query, signal);
+    const countries = [
+      ...new Set(items.flatMap((city) => (city.country ? [city.country] : []))),
+    ].sort((a, b) => a.localeCompare(b, 'ru'));
+    return { items, countries, hasMore: false };
+  } catch (error) {
+    if (error instanceof CitySearchError)
+      throw new TripError(error.message, error.status);
+    throw error;
+  }
+}
