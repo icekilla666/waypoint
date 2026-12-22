@@ -36,17 +36,23 @@ model Session {
 }
 
 model City {
-  id          String     @id @default(uuid()) @db.Uuid
-  providerId  String     @unique @map("provider_id") @db.VarChar(512)
-  name        String     @db.VarChar(200)
-  country     String?    @db.VarChar(200)
-  countryCode String?    @map("country_code") @db.VarChar(2)
-  region      String?    @db.VarChar(200)
-  latitude    Float      @db.DoublePrecision
-  longitude   Float      @db.DoublePrecision
-  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trips       TripCity[]
+  id              String     @id @default(uuid()) @db.Uuid
+  providerId      String     @unique @map("provider_id") @db.VarChar(512)
+  name            String     @db.VarChar(200)
+  country         String?    @db.VarChar(200)
+  countryCode     String?    @map("country_code") @db.VarChar(2)
+  region          String?    @db.VarChar(200)
+  latitude        Float      @db.DoublePrecision
+  longitude       Float      @db.DoublePrecision
+  imageUrl        String?    @map("image_url") @db.Text
+  imageAuthor     String?    @map("image_author") @db.Text
+  imageLicense    String?    @map("image_license") @db.VarChar(200)
+  imageLicenseUrl String?    @map("image_license_url") @db.Text
+  imageSourceUrl  String?    @map("image_source_url") @db.Text
+  imageFetchedAt  DateTime?  @map("image_fetched_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trips           TripCity[]
 
   @@map("cities")
 }

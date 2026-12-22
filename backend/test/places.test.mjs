@@ -710,6 +710,7 @@ test('направления показывают только города, п�
       providerId: prefix + '-catalog-' + index,
       name: 'Город ' + String(index).padStart(2, '0'),
       country: prefix,
+      imageFetchedAt: new Date(),
       latitude: 0,
       longitude: 0,
     })),
@@ -733,6 +734,7 @@ test('направления показывают только города, п�
     'country',
     'countryCode',
     'id',
+    'image',
     'latitude',
     'longitude',
     'name',
@@ -935,4 +937,98 @@ test('снимок по идентификатору доступен в выд�
   const detail = await (await send(detailPath)).json();
   assert.deepEqual(result.items[0].image, detail.image);
   assert.equal(lookups, 1);
+});
+
+test('сетка отбирает фото до пагинации, а список оставляет города без фото в конце', async (context) => {
+  let lookups = 0;
+  let files = 0;
+  const { base, prefix, cookies, prisma } = await places(context, {
+    wiki: (url) => {
+      lookups++;
+      const titles = url.searchParams.get('titles').split('|');
+      return Response.json({
+        query: {
+          pages: Object.fromEntries(
+            titles.map((title, i) => [
+              i,
+              {
+                title,
+                coordinates: [{ lat: 0, lon: 0, globe: 'earth' }],
+                ...(i >= 2 ? { pageimage: 'Photo' + i + '.jpg' } : {}),
+              },
+            ]),
+          ),
+        },
+      });
+    },
+    commons: (url) => {
+      files++;
+      return Response.json({
+        query: {
+          pages: Object.fromEntries(
+            url.searchParams
+              .get('titles')
+              .split('|')
+              .map((title, i) => [
+                i,
+                {
+                  title,
+                  imageinfo: [
+                    {
+                      url:
+                        'https://upload.wikimedia.org/wikipedia/commons/a/' +
+                        i +
+                        '.jpg',
+                      extmetadata: {
+                        Artist: { value: 'Автор' },
+                        LicenseShortName: { value: 'Public domain' },
+                      },
+                    },
+                  ],
+                },
+              ]),
+          ),
+        },
+      });
+    },
+  });
+  await prisma.city.createMany({
+    data: Array.from({ length: 15 }, (_, index) => ({
+      providerId: prefix + '-catalog-' + index,
+      name: 'Город ' + String(index).padStart(2, '0'),
+      country: prefix,
+      latitude: 0,
+      longitude: 0,
+    })),
+  });
+  const get = async (view, page) =>
+    (
+      await fetch(
+        base +
+          '/destinations?country=' +
+          prefix +
+          '&view=' +
+          view +
+          '&page=' +
+          page,
+        { headers: { Cookie: cookies[1] } },
+      )
+    ).json();
+  const first = await get('grid', 1);
+  const second = await get('grid', 2);
+  assert.equal(first.total, 15);
+  assert.equal(first.illustrated, 13);
+  assert.equal(first.items.length, 12);
+  assert.ok(first.items.every((item) => item.image?.author === 'Автор'));
+  assert.equal(second.items.length, 1);
+  assert.equal(second.hasMore, false);
+  const last = await get('list', 2);
+  assert.equal(last.items.length, 3);
+  assert.equal(last.items[0].id, second.items[0].id);
+  assert.deepEqual(
+    last.items.map((c) => !!c.image),
+    [true, false, false],
+  );
+  assert.equal(lookups, 1);
+  assert.equal(files, 1);
 });

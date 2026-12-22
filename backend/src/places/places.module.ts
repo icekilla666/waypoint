@@ -1,3 +1,5 @@
+import { CitiesModule } from '../cities/cities.module';
+import { DestinationsService } from './destinations.service';
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from '../auth/auth.module';
@@ -20,6 +22,7 @@ import { DestinationsController } from './destinations.controller';
 @Module({
   imports: [
     AuthModule,
+    CitiesModule,
     DatabaseModule,
     TripsModule,
     MapsModule,
@@ -34,6 +37,7 @@ import { DestinationsController } from './destinations.controller';
   ],
   providers: [
     PlaceProviderService,
+    DestinationsService,
     PlacesRateGuard,
     PlacesService,
     WikiService,

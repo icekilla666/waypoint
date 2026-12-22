@@ -1,3 +1,4 @@
+import { DestinationsService } from './destinations.service';
 import {
   BadRequestException,
   Controller,
@@ -16,6 +17,8 @@ import { PlacesService } from './places.service';
 
 const filters = z.strictObject({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
+  query: z.string().trim().min(2).max(100).optional(),
+  view: z.enum(['grid', 'list']).default('list'),
   country: z.string().trim().min(1).max(200).optional(),
 });
 const cityId = new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 });
@@ -23,26 +26,30 @@ const cityId = new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 });
 @Controller('destinations')
 @UseGuards(SessionGuard, PlacesRateGuard)
 export class DestinationsController {
-  constructor(private readonly places: PlacesService) {}
+  constructor(
+    private readonly places: PlacesService,
+    private readonly destinations: DestinationsService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
   list(@Query() query: unknown) {
     const parsed = filters.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Проверьте фильтры');
-    return this.places.destinations(parsed.data.page, parsed.data.country);
+    return this.destinations.list(parsed.data);
   }
 
   @Get(':id')
   @Header('Cache-Control', 'private, no-store')
   city(@Param('id', cityId) id: string) {
-    return this.places.destination(id);
+    return this.destinations.get(id);
   }
 
   @Get(':id/cover')
   @Header('Cache-Control', 'private, no-store')
-  cover(@Param('id', cityId) id: string) {
-    return this.places.destinationCover(id);
+  async cover(@Param('id', cityId) id: string) {
+    const { image } = await this.destinations.get(id);
+    return { image };
   }
 
   @Get(':id/places')

@@ -15,6 +15,7 @@ import { CityRateGuard } from './city-rate.guard';
     GeoapifyModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }]),
   ],
+  exports: [CitiesService],
   controllers: [CitiesController],
   providers: [CitiesService, CityRateGuard],
 })

@@ -83,42 +83,12 @@ export class PlacesService {
     return { image: presentImage(photo) };
   }
 
-  async destinations(page: number, country?: string) {
-    const size = 12;
-    const [cities, countries] = await this.transactions.execute(() =>
-      this.prisma.$transaction([
-        this.prisma.city.findMany({
-          where: country ? { country } : {},
-          orderBy: [{ name: 'asc' }, { id: 'asc' }],
-          skip: (page - 1) * size,
-          take: size + 1,
-          select: citySelect,
-        }),
-        this.prisma.city.groupBy({
-          by: ['country'],
-          where: { country: { not: null } },
-          orderBy: { country: 'asc' },
-        }),
-      ]),
-    );
-    return {
-      items: cities.slice(0, size),
-      countries: countries.flatMap(({ country }) => (country ? [country] : [])),
-      hasMore: cities.length > size,
-    };
-  }
-
   async destination(id: string) {
     const city = await this.transactions.execute(() =>
       this.prisma.city.findUnique({ where: { id }, select: citySelect }),
     );
     if (!city) throw new NotFoundException('Город не найден');
     return city;
-  }
-
-  async destinationCover(id: string) {
-    const photo = await this.wiki.cityPhoto(await this.destination(id));
-    return { image: photo ? presentImage(photo) : null };
   }
 
   private city(userId: string, tripId: string, cityId: string) {
