@@ -7,13 +7,16 @@ export const metadata: Metadata = { title: 'План по дням | Waypoint' }
 
 export default async function PlanPage({
   params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+  searchParams,
+}: PageProps<'/trips/[id]/plan'>) {
+  const { date } = await searchParams;
   const { id } = await params;
   return (
     <AppShell>
-      <ItineraryView id={id} />
+      <ItineraryView
+        id={id}
+        initialDate={typeof date === 'string' ? date : undefined}
+      />
     </AppShell>
   );
 }

@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   dateRange,
+  dateAt,
+  dayOffset,
+  dayWindow,
+  selectedDate,
   localDate,
   startLabel,
 } from '../src/features/trips/trip-dates.ts';
@@ -22,4 +26,37 @@ test('интервал поездки сохраняет оба года и не
   assert.equal(day.match(/29/g).length, 1);
   assert.ok(!day.endsWith('.'));
   assert.match(dateRange('2027-08-01', '2027-08-02'), /авг/);
+});
+
+test('выбранный день остаётся в пределах дат поездки', () => {
+  const start = '2027-12-29';
+  const end = '2028-03-03';
+  assert.equal(selectedDate(start, end, '2028-02-29'), '2028-02-29');
+  assert.equal(selectedDate(start, end, end), end);
+  for (const date of [
+    '2027-02-29',
+    '2028-02-30',
+    '2028-01',
+    '2028-03-04',
+    '2028-01-01T10:00:00Z',
+  ])
+    assert.equal(selectedDate(start, end, date), start);
+  assert.equal(dateAt('2028-02-29', 1), '2028-03-01');
+  assert.equal(dayOffset('2028-02-28', '2028-03-01'), 2);
+});
+
+test('выбор дней охватывает края поездки и не создаёт список за все годы', () => {
+  const start = '2027-12-29';
+  const end = '2028-01-20';
+  assert.deepEqual(dayWindow(start, start, start), [
+    { date: start, number: 1 },
+  ]);
+  assert.equal(dayWindow(start, end, start)[0].date, start);
+  assert.deepEqual(dayWindow(start, end, end).at(-1), {
+    date: end,
+    number: 23,
+  });
+  const days = dayWindow('0001-01-01', '9999-12-31', start);
+  assert.equal(days.length, 7);
+  assert.equal(days[3].date, start);
 });

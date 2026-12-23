@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { dateAt, dayOffset } from '@/features/trips/trip-dates';
 import { tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { canEditTrip } from '@/features/trips/trip-role';
@@ -17,12 +18,6 @@ import {
   type Itinerary,
   type ItineraryCommand,
 } from './itinerary.api';
-
-function dateAt(startDate: string, offset: number) {
-  const date = new Date(`${startDate}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
 
 function ActivityDialog({
   pending,
@@ -62,14 +57,18 @@ function ActivityDialog({
 
 export function ItineraryBoard({
   trip,
+  initialDate,
   onReload,
 }: {
   trip: Itinerary;
+  initialDate: string;
   onReload: () => void;
 }) {
   const client = useQueryClient();
   const readOnly = !canEditTrip(trip.role);
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(() =>
+    dayOffset(trip.startDate, initialDate),
+  );
   const [dragging, setDragging] = useState(false);
   const [editor, setEditor] = useState<{
     date: string;
@@ -80,10 +79,7 @@ export function ItineraryBoard({
     id: string;
     version: string;
   } | null>(null);
-  const dayCount =
-    Math.round(
-      (Date.parse(trip.endDate) - Date.parse(trip.startDate)) / 86_400_000,
-    ) + 1;
+  const dayCount = dayOffset(trip.startDate, trip.endDate) + 1;
   const firstDay = Math.min(offset, Math.max(0, dayCount - 1));
   const days = Array.from(
     { length: Math.min(3, dayCount - firstDay) },
@@ -138,12 +134,7 @@ export function ItineraryBoard({
             onChange={(event) => {
               const value = event.target.value;
               if (value >= trip.startDate && value <= trip.endDate)
-                setOffset(
-                  Math.round(
-                    (Date.parse(value) - Date.parse(trip.startDate)) /
-                      86_400_000,
-                  ),
-                );
+                setOffset(dayOffset(trip.startDate, value));
             }}
           />
         </div>

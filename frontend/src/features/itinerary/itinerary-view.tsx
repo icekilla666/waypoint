@@ -5,12 +5,19 @@ import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
+import { selectedDate } from '@/features/trips/trip-dates';
 import { TripError, tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { getItinerary } from './itinerary.api';
 import { ItineraryBoard } from './itinerary-board';
 
-export function ItineraryView({ id }: { id: string }) {
+export function ItineraryView({
+  id,
+  initialDate,
+}: {
+  id: string;
+  initialDate?: string;
+}) {
   const query = useQuery({
     queryKey: tripKeys.itinerary(id),
     queryFn: ({ signal }) => getItinerary(id, signal),
@@ -49,10 +56,15 @@ export function ItineraryView({ id }: { id: string }) {
         </Button>
       </section>
     );
+  const date = selectedDate(
+    query.data.startDate,
+    query.data.endDate,
+    initialDate ?? query.data.startDate,
+  );
   return (
     <section className="mx-auto max-w-7xl px-6 py-12 sm:py-18">
       <Link
-        href={`/trips/${id}`}
+        href={initialDate ? `/trips/${id}?date=${date}` : `/trips/${id}`}
         className="mb-7 inline-flex items-center gap-2 rounded text-xs font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />К путешествию
@@ -70,7 +82,12 @@ export function ItineraryView({ id }: { id: string }) {
       <Button asChild variant="ghost" className="mt-4">
         <Link href={`/trips/${id}/places`}>Найти достопримечательности</Link>
       </Button>
-      <ItineraryBoard trip={query.data} onReload={() => void query.refetch()} />
+      <ItineraryBoard
+        key={date}
+        initialDate={date}
+        trip={query.data}
+        onReload={() => void query.refetch()}
+      />
     </section>
   );
 }
