@@ -471,3 +471,89 @@ test('фильтр применяется до разбивки списка п�
     13,
   );
 });
+
+test('обзор поездки доступен только участникам и не раскрывает почту или приглашения', async (context) => {
+  const { input, send, prisma, users, cookies } = await setupList(context);
+  const trip = await (await send('', input)).json();
+  const path = '/' + trip.id + '/overview';
+  assert.equal((await send(path, undefined, null)).status, 401);
+  assert.equal((await send(path, undefined, cookies[1])).status, 404);
+  const response = await send(path);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  const owner = await response.json();
+  assert.equal(owner.role, 'OWNER');
+  assert.equal(owner.image, null);
+  assert.equal(owner.expenses.actualTotal, null);
+  assert.deepEqual(owner.activities, []);
+  assert.deepEqual(owner.members, [
+    { id: users[0].id, name: users[0].name, role: 'OWNER' },
+  ]);
+  for (const role of ['EDITOR', 'VIEWER']) {
+    await prisma.tripMember.create({
+      data: { tripId: trip.id, userId: users[1].id, role },
+    });
+    const shared = await (await send(path, undefined, cookies[1])).json();
+    assert.equal(shared.role, role);
+    assert.deepEqual(shared.members, [
+      ...owner.members,
+      { id: users[1].id, name: users[1].name, role },
+    ]);
+    assert.ok(!('invitations' in shared));
+    await prisma.tripMember.deleteMany({ where: { tripId: trip.id } });
+    assert.equal((await send(path, undefined, cookies[1])).status, 404);
+  }
+});
+
+test('обзор сохраняет порядок плана и совпадает со статистикой расходов', async (context) => {
+  const { input, send, prisma } = await setupList(context);
+  const trip = await (await send('', input)).json();
+  const tripId = trip.id;
+  const date = new Date(input.startDate);
+  await prisma.activity.createMany({
+    data: [
+      { tripId, date, title: 'Второе', startTime: '08:00', position: 1 },
+      {
+        tripId,
+        date,
+        title: 'Первое',
+        startTime: '20:00',
+        position: 0,
+        notes: 'Проверка',
+      },
+      {
+        tripId,
+        date: new Date(input.endDate),
+        title: 'Последнее',
+        position: 0,
+      },
+    ],
+  });
+  await prisma.expense.createMany({
+    data: [
+      {
+        tripId,
+        title: 'Еда',
+        category: 'FOOD',
+        plannedAmount: '45.05',
+        actualAmount: '0',
+      },
+      { tripId, title: 'Такси', category: 'TRANSPORT', plannedAmount: '70.10' },
+    ],
+  });
+  const path = '/' + tripId;
+  const data = await (await send(path + '/overview')).json();
+  assert.equal(data.updatedAt, trip.updatedAt);
+  assert.deepEqual(data.cities, trip.cities);
+  assert.deepEqual(
+    data.activities.map((item) => item.title),
+    ['Первое', 'Второе', 'Последнее'],
+  );
+  assert.equal(data.activities[0].place, null);
+  assert.equal(data.activities[0].notes, 'Проверка');
+  assert.equal(data.activities[0].date, input.startDate);
+  assert.equal(data.expenses.actualTotal, '0.00');
+  assert.equal(data.expenses.plannedTotal, '115.15');
+  const summary = await (await send(path + '/expenses/summary')).json();
+  for (const [key, value] of Object.entries(data.expenses))
+    assert.deepEqual(value, summary[key]);
+});

@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 
 import { CityPhotosService } from '../cities/city-photos.service';
+import { expenseTotals } from '../expenses/expense-totals';
+import { overviewSelect, presentOverview } from './trip-overview.presenter';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import {
@@ -145,6 +147,26 @@ export class TripsService {
         endDate: trip.endDate.toISOString().slice(0, 10),
         image: presentCover(trip),
       }));
+    });
+  }
+
+  overview(userId: string, id: string) {
+    return this.transactions.execute(async () => {
+      const load = () =>
+        this.prisma.$transaction(
+          async (database) => {
+            const trip = await database.trip.findFirst({
+              where: { id, ...tripAccessWhere(userId) },
+              select: overviewSelect,
+            });
+            if (!trip) throw new NotFoundException('Путешествие не найдено');
+            return { trip, expenses: await expenseTotals(database, trip) };
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+        );
+      let data = await load();
+      if (await this.refreshCovers([data.trip])) data = await load();
+      return { ...presentOverview(data.trip, userId), expenses: data.expenses };
     });
   }
 

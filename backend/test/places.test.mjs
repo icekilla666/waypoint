@@ -637,7 +637,7 @@ test('обложка доступна участникам и используе
     data: {
       title: place.name,
       date: new Date(trip.startDate),
-      position: 0,
+      position: 1,
       tripId: trip.id,
       placeId: place.id,
     },
@@ -660,6 +660,19 @@ test('обложка доступна участникам и используе
     await send('/upcoming?date=' + trip.startDate)
   ).json();
   assert.deepEqual(upcoming[0].image, place.image);
+  await prisma.activity.create({
+    data: {
+      tripId: trip.id,
+      position: 0,
+      date: new Date(trip.startDate),
+      title: 'Без места',
+    },
+  });
+  const overview = await (await send('/' + trip.id + '/overview')).json();
+  assert.deepEqual(overview.image, place.image);
+  assert.deepEqual(overview.activities[1].place.image, place.image);
+  assert.equal(overview.activities[1].place.id, place.id);
+  assert.ok(!('description' in overview.activities[1].place));
 });
 
 test('обложки поездок запрашиваются вместе и повторно используются на главной', async (context) => {

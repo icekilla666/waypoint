@@ -60,6 +60,16 @@ export class TripsController {
     return this.trips.upcoming(request.session.user.id, parsed.data);
   }
 
+  @Get(':id/overview')
+  @Header('Cache-Control', 'private, no-store')
+  overview(
+    @Req() request: SessionRequest,
+    @Param('id', new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 }))
+    id: string,
+  ) {
+    return this.trips.overview(request.session.user.id, id);
+  }
+
   @Get(':id')
   @Header('Cache-Control', 'no-store')
   get(

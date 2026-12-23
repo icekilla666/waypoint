@@ -40,7 +40,8 @@ export type TripWithCover = Prisma.TripGetPayload<{
 
 export function presentCover(trip: TripWithCover) {
   const photo =
-    trip.activities[0]?.place ??
+    trip.activities.find(({ place }) => place?.imageUrl && place.imageSourceUrl)
+      ?.place ??
     trip.cities.find(({ city }) => city.imageUrl && city.imageSourceUrl)?.city;
   return photo ? presentImage(photo) : null;
 }
