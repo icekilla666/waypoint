@@ -1,5 +1,6 @@
 import { Prisma } from '../generated/prisma/client';
 import { citySelect } from '../cities/city.schema';
+import { imageSelect, presentImage } from '../places/place.presenter';
 import { tripAccessSelect, tripRole } from './trip-access';
 
 export const tripSelect = {
@@ -18,6 +19,32 @@ export const tripSelect = {
   },
 } satisfies Prisma.TripSelect;
 
+export const tripCoverSelect = {
+  activities: {
+    where: {
+      place: { imageUrl: { not: null }, imageSourceUrl: { not: null } },
+    },
+    orderBy: [{ date: 'asc' }, { position: 'asc' }],
+    take: 1,
+    select: { place: { select: imageSelect } },
+  },
+  cities: {
+    orderBy: { position: 'asc' },
+    select: { city: { select: { ...citySelect, ...imageSelect } } },
+  },
+} satisfies Prisma.TripSelect;
+
+export type TripWithCover = Prisma.TripGetPayload<{
+  select: typeof tripCoverSelect;
+}>;
+
+export function presentCover(trip: TripWithCover) {
+  const photo =
+    trip.activities[0]?.place ??
+    trip.cities.find(({ city }) => city.imageUrl && city.imageSourceUrl)?.city;
+  return photo ? presentImage(photo) : null;
+}
+
 export function presentTrip(
   trip: Prisma.TripGetPayload<{ select: typeof tripSelect }>,
   userId: string,
@@ -32,6 +59,10 @@ export function presentTrip(
     budget: trip.budget?.toFixed(2) ?? null,
     createdAt: trip.createdAt,
     updatedAt: trip.updatedAt,
-    cities: trip.cities.map((entry) => entry.city),
+    cities: trip.cities.map(({ city }) => {
+      const { id, name, country, countryCode, region, latitude, longitude } =
+        city;
+      return { id, name, country, countryCode, region, latitude, longitude };
+    }),
   };
 }

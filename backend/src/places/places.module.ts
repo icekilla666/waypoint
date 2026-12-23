@@ -9,7 +9,6 @@ import { PlaceProviderService } from './place-provider.service';
 import { PlacesController } from './places.controller';
 import { PlacesRateGuard } from './places-rate.guard';
 import { PlacesService } from './places.service';
-import { WikiService } from './wiki.service';
 import { MapsModule } from '../maps/maps.module';
 import { PlaceArticlesService } from './place-articles.service';
 import {
@@ -40,7 +39,6 @@ import { DestinationsController } from './destinations.controller';
     DestinationsService,
     PlacesRateGuard,
     PlacesService,
-    WikiService,
     PlaceArticlesService,
   ],
 })

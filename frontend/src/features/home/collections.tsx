@@ -1,6 +1,6 @@
 'use client';
 
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   CalendarDays,
@@ -15,7 +15,7 @@ import { SourceCredits } from '@/components/source-credits';
 import { Button } from '@/components/ui/button';
 import { ImageCredit } from '@/features/places/place-credits';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
-import { getCover, getHighlights, getUpcoming } from './home.api';
+import { getHighlights, getUpcoming } from './home.api';
 import { dateRange, localDate, startLabel } from './trip-dates';
 
 function Cover({ url }: { url?: string }) {
@@ -106,15 +106,6 @@ export function Collections({ userId }: { userId?: string }) {
   });
   useTripAuthError(upcoming.error);
   const trips = upcoming.isSuccess ? upcoming.data : [];
-  const covers = useQueries({
-    queries: trips.map((trip) => ({
-      queryKey: ['trips', 'cover', trip.id, trip.updatedAt],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        getCover(trip.id, signal),
-      staleTime: 300000,
-      retry: false,
-    })),
-  });
   const highlights = useQuery({
     queryKey: ['place-highlights'],
     queryFn: ({ signal }) => getHighlights(signal),
@@ -141,16 +132,13 @@ export function Collections({ userId }: { userId?: string }) {
             <div
               className={`grid gap-4 ${trips.length === 2 ? 'sm:grid-cols-2 lg:grid-cols-[1fr_1fr_11rem]' : trips.length === 1 ? 'sm:grid-cols-[1fr_12rem]' : ''}`}
             >
-              {trips.map((trip, index) => (
+              {trips.map((trip) => (
                 <Link
                   key={trip.id}
                   href={'/trips/' + trip.id}
                   className="group relative isolate flex min-h-44 min-w-0 flex-col items-start justify-between gap-6 overflow-hidden rounded-[1.35rem] bg-primary px-6 py-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
-                  <Cover
-                    key={covers[index]?.data?.url}
-                    url={covers[index]?.data?.url}
-                  />
+                  <Cover key={trip.image?.url} url={trip.image?.url} />
                   <span className="relative self-end rounded-full bg-[#fff1da] px-3.5 py-1.5 text-xs font-bold text-foreground">
                     {startLabel(trip.startDate, today)}
                   </span>
@@ -236,14 +224,16 @@ export function Collections({ userId }: { userId?: string }) {
             Unsplash License
           </a>
         </p>
-        {trips.map((trip, index) => {
-          const image = covers[index]?.data;
-          return (
-            image && (
-              <ImageCredit key={trip.id} image={image} label={trip.title} />
-            )
-          );
-        })}
+        {trips.map(
+          (trip) =>
+            trip.image && (
+              <ImageCredit
+                key={trip.id}
+                image={trip.image}
+                label={trip.title}
+              />
+            ),
+        )}
         {places.length > 0 && (
           <p>
             Места ·{' '}

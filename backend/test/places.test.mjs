@@ -646,6 +646,76 @@ test('обложка доступна участникам и используе
   assert.equal(response.status, 200);
   assert.ok(place.image);
   assert.deepEqual(await response.json(), { image: place.image });
+  await prisma.city.update({
+    where: { id: trip.cities[0].id },
+    data: {
+      imageUrl: 'https://upload.wikimedia.org/city.jpg',
+      imageSourceUrl: 'https://commons.wikimedia.org/wiki/File:City.jpg',
+    },
+  });
+  const list = await (await send('?date=' + trip.startDate)).json();
+  assert.deepEqual(list.items[0].image, place.image);
+  assert.deepEqual(list.items[0].cities, trip.cities);
+  const upcoming = await (
+    await send('/upcoming?date=' + trip.startDate)
+  ).json();
+  assert.deepEqual(upcoming[0].image, place.image);
+});
+
+test('обложки поездок запрашиваются вместе и повторно используются на главной', async (context) => {
+  const batches = [];
+  const { send, input, cities } = await places(context, {
+    wiki: (url) => {
+      const titles = url.searchParams.get('titles').split('|');
+      batches.push(titles);
+      return Response.json({
+        query: {
+          pages: {
+            1: {
+              title: titles[0],
+              coordinates: [{ lat: 0, lon: 0, globe: 'earth' }],
+              pageimage: 'Trip.jpg',
+            },
+          },
+        },
+      });
+    },
+    commons: () =>
+      Response.json({
+        query: {
+          pages: {
+            1: {
+              title: 'File:Trip.jpg',
+              imageinfo: [
+                {
+                  url: 'https://upload.wikimedia.org/wikipedia/commons/a/Trip.jpg',
+                  extmetadata: {
+                    Artist: { value: 'Автор' },
+                    LicenseShortName: { value: 'Public domain' },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }),
+  });
+  await send('', { ...input, cityIds: [cities[1].id] });
+  await send('', { ...input, cityIds: [cities[1].id, cities[0].id] });
+  const path = '?date=' + input.startDate;
+  const list = await (await send(path)).json();
+  assert.equal(list.items.length, 3);
+  assert.equal(list.items[0].memberCount, 1);
+  assert.equal(list.items.filter((t) => t.image?.author === 'Автор').length, 2);
+  assert.equal(list.items.filter((t) => !t.image).length, 1);
+  assert.deepEqual(await (await send(path)).json(), list);
+  const upcoming = await (await send('/upcoming' + path)).json();
+  for (const trip of upcoming)
+    assert.deepEqual(
+      trip.image,
+      list.items.find((t) => t.id === trip.id).image,
+    );
+  assert.deepEqual(batches, [cities.map((city) => city.name)]);
 });
 
 for (const nearby of [true, false]) {

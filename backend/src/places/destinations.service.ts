@@ -5,7 +5,7 @@ import { PrismaService } from '../database/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
 import { TripTransactionService } from '../trips/trip-transaction.service';
 import { imageSelect, presentImage } from './place.presenter';
-import { WikiService } from './wiki.service';
+import { CityPhotosService } from '../cities/city-photos.service';
 
 const selection = { ...citySelect, ...imageSelect };
 type City = Prisma.CityGetPayload<{ select: typeof selection }>;
@@ -29,62 +29,12 @@ export class DestinationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cities: CitiesService,
-    private readonly wiki: WikiService,
+    private readonly photos: CityPhotosService,
     private readonly transactions: TripTransactionService,
   ) {}
 
-  async refresh(where: Prisma.CityWhereInput) {
-    const batch = await this.transactions.execute(() =>
-      this.prisma.city.findMany({
-        where: {
-          AND: [
-            where,
-            {
-              OR: [
-                { imageFetchedAt: null },
-                {
-                  imageUrl: null,
-                  imageFetchedAt: { lt: new Date(Date.now() - 30 * 60_000) },
-                },
-                {
-                  imageFetchedAt: { lt: new Date(Date.now() - 24 * 3600_000) },
-                },
-              ],
-            },
-          ],
-        },
-        orderBy: [
-          { imageFetchedAt: { sort: 'asc', nulls: 'first' } },
-          { name: 'asc' },
-          { id: 'asc' },
-        ],
-        select: { id: true, name: true, latitude: true, longitude: true },
-        take: 24,
-      }),
-    );
-    if (!batch.length) return 0;
-    const photos = await this.wiki.previewPhotos(batch, 10000);
-    const rows = batch.map(({ id }, index) => ({ id, ...photos[index] }));
-    await this.transactions.execute(
-      () => this.prisma.$executeRaw`
-      UPDATE cities AS c SET
-        image_url=COALESCE(p."imageUrl",c.image_url),
-        image_author=COALESCE(p."imageAuthor",c.image_author),
-        image_license=COALESCE(p."imageLicense",c.image_license),
-        image_license_url=COALESCE(p."imageLicenseUrl",c.image_license_url),
-        image_source_url=COALESCE(p."imageSourceUrl",c.image_source_url),
-        image_fetched_at=NOW()
-      FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS p(
-        id uuid, "imageUrl" text, "imageAuthor" text, "imageLicense" text,
-        "imageLicenseUrl" text, "imageSourceUrl" text
-      ) WHERE c.id=p.id
-    `,
-    );
-    return batch.length;
-  }
-
   async get(id: string) {
-    await this.refresh({ id });
+    await this.transactions.execute(() => this.photos.refresh({ id }));
     const city = await this.transactions.execute(() =>
       this.prisma.city.findUnique({ where: { id }, select: selection }),
     );
@@ -109,7 +59,7 @@ export class DestinationsService {
       ? { id: { in: matches.map((city) => city.id) } }
       : {};
     const where = { ...scope, ...(country ? { country } : {}) };
-    await this.refresh(where);
+    await this.transactions.execute(() => this.photos.refresh(where));
     return this.transactions.execute(async () => {
       const [countries, total, illustrated] = await this.prisma.$transaction([
         this.prisma.city.groupBy({

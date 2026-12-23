@@ -5,9 +5,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+import { CityPhotosService } from '../cities/city-photos.service';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
-import { presentTrip, tripSelect } from './trip.presenter';
+import {
+  presentCover,
+  presentTrip,
+  tripCoverSelect,
+  tripSelect,
+  type TripWithCover,
+} from './trip.presenter';
 import type { TripInput, TripListInput, TripUpdateInput } from './trip.schema';
 import { TripTransactionService } from './trip-transaction.service';
 import { tripAccessWhere } from './trip-access';
@@ -16,6 +23,7 @@ import { tripAccessWhere } from './trip-access';
 export class TripsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly photos: CityPhotosService,
     private readonly transactions: TripTransactionService,
   ) {}
 
@@ -52,6 +60,16 @@ export class TripsService {
     );
   }
 
+  private async refreshCovers(trips: TripWithCover[]) {
+    const ids = new Set<string>();
+    for (const trip of trips) {
+      const first = trip.cities[0]?.city;
+      if (first && !presentCover(trip)) ids.add(first.id);
+    }
+    if (!ids.size) return false;
+    return (await this.photos.refresh({ id: { in: [...ids] } })) > 0;
+  }
+
   list(userId: string, { page, status, date }: TripListInput) {
     return this.transactions.execute(async () => {
       const pageSize = 12;
@@ -71,18 +89,26 @@ export class TripsService {
           orderBy = { endDate: 'desc' };
         }
       }
-      const [trips, total] = await this.prisma.$transaction([
-        this.prisma.trip.findMany({
-          where,
-          select: tripSelect,
-          orderBy: [orderBy, { id: 'desc' }],
-          skip: (page - 1) * pageSize,
-          take: pageSize,
-        }),
-        this.prisma.trip.count({ where }),
-      ]);
+      const load = () =>
+        this.prisma.$transaction([
+          this.prisma.trip.findMany({
+            where,
+            select: { ...tripSelect, ...tripCoverSelect },
+            orderBy: [orderBy, { id: 'desc' }],
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+          }),
+          this.prisma.trip.count({ where }),
+        ]);
+      let [trips, total] = await load();
+      if (date && (await this.refreshCovers(trips)))
+        [trips, total] = await load();
       return {
-        items: trips.map((trip) => presentTrip(trip, userId)),
+        items: trips.map((trip) => ({
+          ...presentTrip(trip, userId),
+          image: presentCover(trip),
+          memberCount: trip.members.length + 1,
+        })),
         total,
         page,
         pageSize,
@@ -91,9 +117,9 @@ export class TripsService {
   }
 
   upcoming(userId: string, date: string) {
-    return this.transactions.execute(() =>
-      this.prisma.trip
-        .findMany({
+    return this.transactions.execute(async () => {
+      const load = () =>
+        this.prisma.trip.findMany({
           where: {
             ...tripAccessWhere(userId),
             endDate: { gte: new Date(date) },
@@ -106,16 +132,20 @@ export class TripsService {
             startDate: true,
             endDate: true,
             updatedAt: true,
+            ...tripCoverSelect,
           },
-        })
-        .then((trips) =>
-          trips.map((trip) => ({
-            ...trip,
-            startDate: trip.startDate.toISOString().slice(0, 10),
-            endDate: trip.endDate.toISOString().slice(0, 10),
-          })),
-        ),
-    );
+        });
+      let trips = await load();
+      if (await this.refreshCovers(trips)) trips = await load();
+      return trips.map((trip) => ({
+        id: trip.id,
+        title: trip.title,
+        updatedAt: trip.updatedAt,
+        startDate: trip.startDate.toISOString().slice(0, 10),
+        endDate: trip.endDate.toISOString().slice(0, 10),
+        image: presentCover(trip),
+      }));
+    });
   }
 
   get(ownerId: string, id: string) {

@@ -358,8 +358,17 @@ test('изменение и удаление требуют сессии, пра
   assert.deepEqual(await (await send(`/${trip.id}`)).json(), trip);
 });
 
+async function setupList(context) {
+  const data = await setup(context);
+  await data.prisma.city.updateMany({
+    where: { id: { in: data.input.cityIds } },
+    data: { imageFetchedAt: new Date() },
+  });
+  return data;
+}
+
 test('главная показывает текущие и ближайшие поездки по датам с учётом доступа', async (context) => {
-  const { input, send, prisma, users, cookies } = await setup(context);
+  const { input, send, prisma, users, cookies } = await setupList(context);
   const created = [];
   for (const day of ['20', '16', '14', '10', '18']) {
     const date = '2027-05-' + day;
@@ -390,7 +399,7 @@ test('главная показывает текущие и ближайшие �
 });
 
 test('статусы поездок учитывают обе границы дат, однодневные поездки и права участников', async (context) => {
-  const { input, send, users, cookies, prisma } = await setup(context);
+  const { input, send, users, cookies, prisma } = await setupList(context);
   const trips = [];
   for (const [from, to] of [
     [11, 15],
@@ -435,6 +444,8 @@ test('статусы поездок учитывают обе границы д�
   const shared = await get('active', cookies[1]);
   assert.equal(shared.total, 1);
   assert.equal(shared.items[0].role, 'VIEWER');
+  assert.equal(shared.items[0].memberCount, 2);
+  assert.equal(shared.items[0].image, null);
   for (const query of [
     '?status=unknown',
     '?status=active',
@@ -445,7 +456,7 @@ test('статусы поездок учитывают обе границы д�
 });
 
 test('фильтр применяется до разбивки списка путешествий на страницы', async (context) => {
-  const { input, send } = await setup(context);
+  const { input, send } = await setupList(context);
   for (let i = 0; i < 13; i++) await send('', input);
   await send('', { ...input, startDate: '2027-04-01', endDate: '2027-04-01' });
   const first = await (await send('?date=2027-05-01&status=upcoming')).json();

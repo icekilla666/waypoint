@@ -6,6 +6,8 @@ import { DatabaseModule } from '../database/database.module';
 import { GeoapifyModule } from '../geoapify/geoapify.module';
 import { CitiesController } from './cities.controller';
 import { CitiesService } from './cities.service';
+import { WikiService } from '../places/wiki.service';
+import { CityPhotosService } from './city-photos.service';
 import { CityRateGuard } from './city-rate.guard';
 
 @Module({
@@ -15,8 +17,8 @@ import { CityRateGuard } from './city-rate.guard';
     GeoapifyModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }]),
   ],
-  exports: [CitiesService],
+  exports: [CitiesService, CityPhotosService, WikiService],
   controllers: [CitiesController],
-  providers: [CitiesService, CityRateGuard],
+  providers: [CitiesService, CityRateGuard, WikiService, CityPhotosService],
 })
 export class CitiesModule {}
