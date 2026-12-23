@@ -8,7 +8,7 @@ import {
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { presentTrip, tripSelect } from './trip.presenter';
-import type { TripInput, TripUpdateInput } from './trip.schema';
+import type { TripInput, TripListInput, TripUpdateInput } from './trip.schema';
 import { TripTransactionService } from './trip-transaction.service';
 import { tripAccessWhere } from './trip-access';
 
@@ -52,21 +52,37 @@ export class TripsService {
     );
   }
 
-  list(ownerId: string, page: number) {
+  list(userId: string, { page, status, date }: TripListInput) {
     return this.transactions.execute(async () => {
       const pageSize = 12;
+      const where = tripAccessWhere(userId);
+      let orderBy: Prisma.TripOrderByWithRelationInput = { createdAt: 'desc' };
+      if (date) {
+        const today = new Date(date);
+        if (status === 'active') {
+          where.startDate = { lte: today };
+          where.endDate = { gte: today };
+          orderBy = { endDate: 'asc' };
+        } else if (status === 'upcoming') {
+          where.startDate = { gt: today };
+          orderBy = { startDate: 'asc' };
+        } else if (status === 'past') {
+          where.endDate = { lt: today };
+          orderBy = { endDate: 'desc' };
+        }
+      }
       const [trips, total] = await this.prisma.$transaction([
         this.prisma.trip.findMany({
-          where: tripAccessWhere(ownerId),
+          where,
           select: tripSelect,
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          orderBy: [orderBy, { id: 'desc' }],
           skip: (page - 1) * pageSize,
           take: pageSize,
         }),
-        this.prisma.trip.count({ where: tripAccessWhere(ownerId) }),
+        this.prisma.trip.count({ where }),
       ]);
       return {
-        items: trips.map((trip) => presentTrip(trip, ownerId)),
+        items: trips.map((trip) => presentTrip(trip, userId)),
         total,
         page,
         pageSize,

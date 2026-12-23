@@ -388,3 +388,75 @@ test('главная показывает текущие и ближайшие �
     [created[4].id],
   );
 });
+
+test('статусы поездок учитывают обе границы дат, однодневные поездки и права участников', async (context) => {
+  const { input, send, users, cookies, prisma } = await setup(context);
+  const trips = [];
+  for (const [from, to] of [
+    [11, 15],
+    [15, 15],
+    [15, 17],
+    [16, 18],
+    [10, 14],
+    [9, 13],
+    [25, 28],
+  ]) {
+    const date = (day) => '2027-05-' + String(day).padStart(2, '0');
+    trips.push(
+      await (
+        await send('', { ...input, startDate: date(from), endDate: date(to) })
+      ).json(),
+    );
+  }
+  const get = async (status, cookie) =>
+    (await send('?date=2027-05-15&status=' + status, undefined, cookie)).json();
+  const active = await get('active');
+  assert.equal(active.total, 3);
+  assert.deepEqual(
+    active.items.map((t) => t.id).sort(),
+    trips
+      .slice(0, 3)
+      .map((t) => t.id)
+      .sort(),
+  );
+  assert.deepEqual(
+    (await get('upcoming')).items.map((t) => t.id),
+    [trips[3].id, trips[6].id],
+  );
+  assert.deepEqual(
+    (await get('past')).items.map((t) => t.id),
+    [trips[4].id, trips[5].id],
+  );
+  assert.equal((await get('all')).total, 7);
+  assert.equal((await get('active', cookies[1])).total, 0);
+  await prisma.tripMember.create({
+    data: { tripId: trips[0].id, userId: users[1].id, role: 'VIEWER' },
+  });
+  const shared = await get('active', cookies[1]);
+  assert.equal(shared.total, 1);
+  assert.equal(shared.items[0].role, 'VIEWER');
+  for (const query of [
+    '?status=unknown',
+    '?status=active',
+    '?status=past&date=2027-02-29',
+    '?status=active&date=2027-05-15&userId=' + users[1].id,
+  ])
+    assert.equal((await send(query)).status, 400);
+});
+
+test('фильтр применяется до разбивки списка путешествий на страницы', async (context) => {
+  const { input, send } = await setup(context);
+  for (let i = 0; i < 13; i++) await send('', input);
+  await send('', { ...input, startDate: '2027-04-01', endDate: '2027-04-01' });
+  const first = await (await send('?date=2027-05-01&status=upcoming')).json();
+  const second = await (
+    await send('?date=2027-05-01&status=upcoming&page=2')
+  ).json();
+  assert.equal(first.total, 13);
+  assert.equal(first.items.length, 12);
+  assert.equal(second.items.length, 1);
+  assert.equal(
+    new Set([...first.items, ...second.items].map((t) => t.id)).size,
+    13,
+  );
+});

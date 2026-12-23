@@ -29,6 +29,13 @@ export const tripSchema = z
 export const tripPageSchema = z.strictObject({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
 });
+export const tripListSchema = tripPageSchema
+  .extend({
+    status: z.enum(['all', 'active', 'upcoming', 'past']).default('all'),
+    date: z.iso.date().optional(),
+  })
+  .refine(({ status, date }) => status === 'all' || date !== undefined);
+export type TripListInput = z.infer<typeof tripListSchema>;
 export type TripInput = z.infer<typeof tripSchema>;
 export const tripUpdateSchema = tripSchema.safeExtend({
   updatedAt: z.iso.datetime(),

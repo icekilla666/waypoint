@@ -20,7 +20,7 @@ import { z } from 'zod';
 import { SessionGuard, type SessionRequest } from '../auth/session.guard';
 import {
   tripDeleteSchema,
-  tripPageSchema,
+  tripListSchema,
   tripSchema,
   tripUpdateSchema,
 } from './trip.schema';
@@ -46,10 +46,10 @@ export class TripsController {
   @Get()
   @Header('Cache-Control', 'no-store')
   list(@Req() request: SessionRequest, @Query() query: unknown) {
-    const parsed = tripPageSchema.safeParse(query);
+    const parsed = tripListSchema.safeParse(query);
     if (!parsed.success)
-      throw new BadRequestException('Некорректный номер страницы');
-    return this.trips.list(request.session.user.id, parsed.data.page);
+      throw new BadRequestException('Проверьте фильтр и номер страницы');
+    return this.trips.list(request.session.user.id, parsed.data);
   }
 
   @Get('upcoming')
