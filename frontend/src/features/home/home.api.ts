@@ -10,7 +10,7 @@ const upcoming = tripSchema
     endDate: true,
     updatedAt: true,
   })
-  .extend({ image: imageSchema.nullable() });
+  .extend({ image: imageSchema.nullable().catch(null) });
 const highlights = placeSchema
   .pick({ id: true, name: true, sourceUrl: true })
   .extend({ image: imageSchema });

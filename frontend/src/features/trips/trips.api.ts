@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import { citySchema } from '@/features/cities/cities.api';
+import { imageSchema } from '@/features/places/image.schema';
+import type { TripStatus } from './trip-filters';
 import type { TripFormValues } from './trip.schema';
 import { tripRoleSchema } from './trip-role';
 
@@ -16,8 +18,14 @@ export const tripSchema = z.object({
   updatedAt: z.iso.datetime(),
   cities: z.array(citySchema),
 });
+const tripCardSchema = tripSchema.extend({
+  image: imageSchema.nullable().catch(null),
+  memberCount: z.number().int().positive(),
+});
+export type TripSummary = z.infer<typeof tripCardSchema>;
+type ListFilter = { status: TripStatus; date: string };
 const tripPageSchema = z.object({
-  items: z.array(tripSchema),
+  items: z.array(tripCardSchema),
   total: z.number().int().nonnegative(),
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),
@@ -124,9 +132,14 @@ export async function createTrip(input: TripFormValues) {
   return parsed.data;
 }
 
-export async function listTrips(page: number, signal?: AbortSignal) {
+export async function listTrips(
+  page: number,
+  signal?: AbortSignal,
+  filter?: ListFilter,
+) {
+  const params = new URLSearchParams({ page: String(page), ...filter });
   const parsed = tripPageSchema.safeParse(
-    await requestTrip(`?page=${page}`, undefined, signal),
+    await requestTrip('?' + params, undefined, signal),
   );
   if (!parsed.success)
     throw new TripError('Не удалось получить список путешествий', 502);
@@ -173,7 +186,8 @@ export const tripKeys = {
   sharing: (id: string) => ['trips', 'sharing', id] as const,
   budget: (id: string) => ['trips', 'budget', id] as const,
   all: ['trips'] as const,
-  list: (page: number) => ['trips', 'list', page] as const,
+  list: (page: number, filter?: ListFilter) =>
+    ['trips', 'list', page, filter] as const,
   detail: (id: string) => ['trips', 'detail', id] as const,
   itinerary: (id: string) => ['trips', 'itinerary', id] as const,
   expenses: (id: string, page: number) =>

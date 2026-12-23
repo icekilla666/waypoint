@@ -4,7 +4,7 @@ import {
   dateRange,
   localDate,
   startLabel,
-} from '../src/features/home/trip-dates.ts';
+} from '../src/features/trips/trip-dates.ts';
 
 test('ближайшие поездки учитывают местную дату и переход через Новый год', () => {
   const today = localDate(new Date(2027, 11, 31, 0, 1));

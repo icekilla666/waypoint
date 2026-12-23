@@ -1,49 +1,18 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowRight,
-  CalendarDays,
-  CirclePlus,
-  MountainSnow,
-} from 'lucide-react';
-import Image from 'next/image';
+import { ArrowRight, CalendarDays, CirclePlus } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { SourceCredits } from '@/components/source-credits';
+import { TravelCover } from '@/components/travel-cover';
 import { Button } from '@/components/ui/button';
 import { ImageCredit } from '@/features/places/place-credits';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
+import { dateRange, startLabel } from '@/features/trips/trip-dates';
+import { useToday } from '@/features/trips/use-today';
 import { getHighlights, getUpcoming } from './home.api';
-import { dateRange, localDate, startLabel } from './trip-dates';
-
-function Cover({ url }: { url?: string }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <>
-      {url && !failed ? (
-        <Image
-          src={url}
-          alt=""
-          fill
-          unoptimized
-          className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <div className="absolute inset-0 bg-linear-to-br from-primary via-[#497866] to-[#a5bba0]">
-          <MountainSnow
-            aria-hidden="true"
-            className="absolute -right-7 -bottom-16 size-64 text-white/20"
-            strokeWidth={0.65}
-          />
-        </div>
-      )}
-      <div className="absolute inset-0 bg-linear-to-t from-[#081d16]/95 via-[#081d16]/25 to-transparent" />
-    </>
-  );
-}
 
 function Collection({
   title,
@@ -87,16 +56,7 @@ function Retry({ onRetry }: { onRetry: () => void }) {
 }
 
 export function Collections({ userId }: { userId?: string }) {
-  const [today, setToday] = useState(() => localDate(new Date()));
-  useEffect(() => {
-    const update = () => setToday(localDate(new Date()));
-    const interval = window.setInterval(update, 60000);
-    window.addEventListener('focus', update);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener('focus', update);
-    };
-  }, []);
+  const today = useToday();
   const upcoming = useQuery({
     queryKey: ['trips', 'upcoming', userId, today],
     queryFn: ({ signal }) => getUpcoming(today, signal),
@@ -136,9 +96,10 @@ export function Collections({ userId }: { userId?: string }) {
                 <Link
                   key={trip.id}
                   href={'/trips/' + trip.id}
+                  prefetch={false}
                   className="group relative isolate flex min-h-44 min-w-0 flex-col items-start justify-between gap-6 overflow-hidden rounded-[1.35rem] bg-primary px-6 py-5 text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
-                  <Cover key={trip.image?.url} url={trip.image?.url} />
+                  <TravelCover key={trip.image?.url} url={trip.image?.url} />
                   <span className="relative self-end rounded-full bg-[#fff1da] px-3.5 py-1.5 text-xs font-bold text-foreground">
                     {startLabel(trip.startDate, today)}
                   </span>
@@ -195,7 +156,7 @@ export function Collections({ userId }: { userId?: string }) {
                   href={(userId ? '/' : '/login?next=') + 'places/' + place.id}
                   className="group relative flex min-h-56 min-w-0 snap-start items-end overflow-hidden rounded-[1.35rem] bg-primary p-5 text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
                 >
-                  <Cover key={place.image.url} url={place.image.url} />
+                  <TravelCover key={place.image.url} url={place.image.url} />
                   <h3 className="relative line-clamp-3 font-display text-[22px] leading-tight font-bold wrap-anywhere">
                     {place.name}
                   </h3>

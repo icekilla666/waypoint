@@ -1,184 +1,204 @@
 'use client';
 
-import { tripRoleLabels } from './trip-role';
-
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  Compass,
-  LoaderCircle,
-  MapPin,
-  Plus,
-  Wallet,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Compass, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
 
+import { SourceCredits } from '@/components/source-credits';
 import { Button } from '@/components/ui/button';
-import { formatTripBudget, formatTripDate } from './trip.format';
+import { ImageCredit } from '@/features/places/place-credits';
+import { TripCard } from './trip-card';
+import { tripsHref, type TripFilters } from './trip-filters';
 import { listTrips, tripKeys } from './trips.api';
+import { useToday } from './use-today';
 import { useTripAuthError } from './use-trip-auth-error';
 
-export function TripList() {
-  const [page, setPage] = useState(1);
+const filters = [
+  ['all', 'Все'],
+  ['active', 'Сейчас'],
+  ['upcoming', 'Предстоящие'],
+  ['past', 'Завершённые'],
+] as const;
+
+const emptyTitles = {
+  all: 'Куда отправимся?',
+  active: 'Сейчас нет поездок',
+  upcoming: 'Пока нет предстоящих поездок',
+  past: 'Завершённых поездок пока нет',
+};
+
+function EmptyList({ page, status }: TripFilters) {
+  const firstTrip = page === 1 && status === 'all';
+  return (
+    <div className="rounded-3xl bg-secondary/60 px-5 py-16 text-center">
+      <Compass
+        aria-hidden="true"
+        className="mx-auto mb-4 size-12 text-primary"
+        strokeWidth={1.2}
+      />
+      <h2 className="font-display text-2xl font-bold sm:text-3xl">
+        {page > 1 ? 'На этой странице нет поездок' : emptyTitles[status]}
+      </h2>
+      <Button asChild variant="ghost" className="mt-4 text-primary">
+        <Link
+          href={firstTrip ? '/cities' : page > 1 ? tripsHref(status) : '/trips'}
+        >
+          {firstTrip
+            ? 'Исследовать направления'
+            : page > 1
+              ? 'На первую страницу'
+              : 'Все путешествия'}
+          <ArrowRight aria-hidden="true" />
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+export function TripList({ page, status }: TripFilters) {
+  const today = useToday();
+  const filter = { status, date: today };
   const query = useQuery({
-    queryKey: tripKeys.list(page),
-    queryFn: ({ signal }) => listTrips(page, signal),
+    queryKey: tripKeys.list(page, filter),
+    queryFn: ({ signal }) => listTrips(page, signal, filter),
     retry: false,
   });
   useTripAuthError(query.error);
+  const items = query.data?.items ?? [];
+  const pages = query.data
+    ? Math.ceil(query.data.total / query.data.pageSize)
+    : 0;
   return (
     <section
-      className="mx-auto max-w-5xl px-6 py-12 sm:py-18"
+      className="mx-auto max-w-[1392px] px-5 py-9 sm:px-8 sm:py-14"
       aria-labelledby="trips-title"
     >
-      <div className="mb-9 flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
-            Идеи превращаются в планы
-          </p>
-          <h1
-            id="trips-title"
-            className="font-display text-4xl tracking-tight sm:text-5xl"
-          >
-            Мои путешествия
-          </h1>
-        </div>
-        <Button asChild>
+      <div className="flex flex-wrap items-center justify-between gap-5">
+        <h1
+          id="trips-title"
+          className="font-display text-4xl leading-tight font-bold tracking-tight text-primary sm:text-5xl lg:text-6xl"
+        >
+          Мои путешествия
+        </h1>
+        <Button asChild className="w-full rounded-2xl sm:w-auto">
           <Link href="/trips/new">
             <Plus aria-hidden="true" />
             Новое путешествие
           </Link>
         </Button>
       </div>
+      <nav
+        aria-label="Статус путешествия"
+        className="my-7 grid grid-cols-2 gap-2 sm:my-9 sm:flex sm:flex-wrap sm:gap-3"
+      >
+        {filters.map(([value, label]) => (
+          <Link
+            key={value}
+            href={tripsHref(value)}
+            scroll={false}
+            aria-current={status === value ? 'page' : undefined}
+            className={`flex min-h-11 items-center justify-center rounded-full px-2 text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 sm:text-sm ${status === value ? 'bg-primary text-white' : 'bg-secondary/65 text-primary hover:bg-secondary'}`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       {query.isPending ? (
-        <p
+        <div
           role="status"
-          className="flex items-center gap-2 py-10 text-sm text-muted-foreground"
+          aria-label="Загружаем путешествия"
+          className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         >
-          <LoaderCircle
-            className="size-4 animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
-          />
-          Загружаем путешествия
-        </p>
+          {[1, 2, 3].map((key) => (
+            <div
+              key={key}
+              className="h-80 rounded-3xl bg-secondary motion-safe:animate-pulse"
+            />
+          ))}
+        </div>
       ) : query.isError ? (
-        <div className="rounded-2xl border border-border bg-card p-6">
+        <div className="py-12 text-center">
           <p role="alert" className="text-sm text-destructive">
             {query.error.message}
           </p>
           <Button
             variant="ghost"
-            className="mt-4"
+            className="mt-3"
             onClick={() => void query.refetch()}
           >
-            Попробовать ещё раз
+            Повторить
           </Button>
         </div>
+      ) : !items.length ? (
+        <EmptyList page={page} status={status} />
       ) : (
         <>
-          {query.data.items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
-              <Compass
-                className="mx-auto mb-5 size-10 text-primary"
-                strokeWidth={1.2}
-                aria-hidden="true"
+          <div
+            className={`grid gap-5 ${items.length === 1 ? '' : items.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'}`}
+          >
+            {items.map((trip) => (
+              <TripCard
+                key={trip.id}
+                trip={trip}
+                today={today}
+                wide={items.length === 1}
               />
-              <h2 className="font-display text-2xl">
-                Первое путешествие начинается здесь
-              </h2>
-              <p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-muted-foreground">
-                Выберите города, задайте даты и сохраните планы в одном месте
-              </p>
-              <Button asChild className="mt-7">
-                <Link href="/trips/new">
-                  Создать путешествие
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {query.data.items.map((trip) => (
-                <article
-                  key={trip.id}
-                  className="flex flex-col rounded-2xl border border-border bg-card p-6"
-                >
-                  <span className="mb-5 flex size-10 items-center justify-center rounded-full bg-secondary text-primary">
-                    <MapPin className="size-4" aria-hidden="true" />
-                  </span>
-                  <h2 className="break-words text-lg font-bold">
-                    <Link
-                      href={`/trips/${trip.id}`}
-                      className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    >
-                      {trip.title}
-                    </Link>
-                  </h2>
-                  <p className="mt-2 break-words text-xs leading-6 text-muted-foreground">
-                    {trip.cities.map((city) => city.name).join(' → ')}
-                  </p>
-                  <p className="mt-2 text-[10px] font-semibold text-primary">
-                    {tripRoleLabels[trip.role]}
-                  </p>
-                  <dl className="mb-6 mt-5 space-y-3 text-xs">
-                    <div>
-                      <dt className="mb-1 flex items-center gap-2 text-muted-foreground">
-                        <CalendarDays className="size-3.5" aria-hidden="true" />
-                        Даты
-                      </dt>
-                      <dd className="leading-6">
-                        {formatTripDate(trip.startDate)} —{' '}
-                        {formatTripDate(trip.endDate)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="mb-1 flex items-center gap-2 text-muted-foreground">
-                        <Wallet className="size-3.5" aria-hidden="true" />
-                        Бюджет
-                      </dt>
-                      <dd>{formatTripBudget(trip.budget, trip.currency)}</dd>
-                    </div>
-                  </dl>
-                  <Link
-                    href={`/trips/${trip.id}`}
-                    className="mt-auto inline-flex items-center gap-2 self-start rounded text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                  >
-                    Открыть путешествие
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
-                  </Link>
-                </article>
-              ))}
-            </div>
-          )}
-          {query.data.total > query.data.pageSize && (
+            ))}
+          </div>
+          {pages > 1 && (
             <nav
               aria-label="Страницы путешествий"
-              className="mt-8 flex flex-wrap items-center justify-center gap-4"
+              className="mt-8 flex items-center justify-center gap-2 sm:gap-4"
             >
-              <Button
-                variant="ghost"
-                disabled={page === 1}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                <ArrowLeft aria-hidden="true" />
-                Назад
-              </Button>
+              {page > 1 && (
+                <Button asChild variant="ghost" className="px-3">
+                  <Link href={tripsHref(status, page - 1)} rel="prev">
+                    <ArrowLeft aria-hidden="true" /> Назад
+                  </Link>
+                </Button>
+              )}
               <span className="text-xs text-muted-foreground">
-                {page} из {Math.ceil(query.data.total / query.data.pageSize)}
+                {page} из {pages}
               </span>
-              <Button
-                variant="ghost"
-                disabled={page * query.data.pageSize >= query.data.total}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Далее
-                <ArrowRight aria-hidden="true" />
-              </Button>
+              {page < pages && (
+                <Button asChild variant="ghost" className="px-3">
+                  <Link href={tripsHref(status, page + 1)} rel="next">
+                    Далее <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+              )}
             </nav>
           )}
+          <SourceCredits>
+            <p>
+              Города ·{' '}
+              <a
+                href="https://www.geoapify.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Geoapify
+              </a>{' '}
+              ·{' '}
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noreferrer"
+              >
+                © OpenStreetMap contributors
+              </a>
+            </p>
+            {items.map(
+              (trip) =>
+                trip.image && (
+                  <ImageCredit
+                    key={trip.id}
+                    label={trip.title}
+                    image={trip.image}
+                  />
+                ),
+            )}
+          </SourceCredits>
         </>
       )}
     </section>
