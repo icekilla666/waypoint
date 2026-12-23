@@ -557,3 +557,54 @@ test('обзор сохраняет порядок плана и совпада�
   for (const [key, value] of Object.entries(data.expenses))
     assert.deepEqual(value, summary[key]);
 });
+
+test('правка из обзора переносит событие и отклоняет сохранение устаревшей версии', async (context) => {
+  const { input, send, prisma, cookies, users } = await setupList(context);
+  const trip = await (await send('', input)).json();
+  await prisma.tripMember.create({
+    data: { tripId: trip.id, userId: users[1].id, role: 'EDITOR' },
+  });
+  const path = '/' + trip.id + '/itinerary/activities';
+  const overview = async (cookie) =>
+    (await send('/' + trip.id + '/overview', undefined, cookie)).json();
+  const first = await overview();
+  const created = await send(path, {
+    updatedAt: first.updatedAt,
+    title: 'Прогулка',
+    date: first.startDate,
+    notes: 'Парк',
+  });
+  assert.equal(created.status, 201);
+  const editor = await overview(cookies[1]);
+  assert.equal(editor.updatedAt, (await created.json()).updatedAt);
+  const activity = editor.activities[0];
+  const update = {
+    updatedAt: editor.updatedAt,
+    title: activity.title,
+    date: trip.endDate,
+    notes: activity.notes,
+    startTime: '12:00',
+    durationMinutes: 40,
+  };
+  const url = path + '/' + activity.id;
+  const moved = await send(url, update, cookies[1], undefined, 'PATCH');
+  assert.equal(moved.status, 200);
+  const stale = await send(
+    url,
+    { ...update, title: 'Старая версия' },
+    cookies[0],
+    undefined,
+    'PATCH',
+  );
+  assert.equal(stale.status, 409);
+  const latest = await overview();
+  assert.equal(latest.updatedAt, (await moved.json()).updatedAt);
+  assert.deepEqual(latest.activities, [
+    {
+      ...activity,
+      date: trip.endDate,
+      startTime: '12:00',
+      durationMinutes: 40,
+    },
+  ]);
+});

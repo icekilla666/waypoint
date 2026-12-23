@@ -49,7 +49,10 @@ export function ActivityForm({
   initialTitle,
 }: {
   trip: Pick<Itinerary, 'startDate' | 'endDate'>;
-  activity?: Activity;
+  activity?: Pick<
+    Activity,
+    'title' | 'date' | 'startTime' | 'durationMinutes' | 'notes'
+  >;
   date: string;
   pending: boolean;
   error: Error | null;

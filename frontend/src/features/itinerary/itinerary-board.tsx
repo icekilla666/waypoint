@@ -1,59 +1,16 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateAt, dayOffset } from '@/features/trips/trip-dates';
-import { tripKeys } from '@/features/trips/trips.api';
-import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { canEditTrip } from '@/features/trips/trip-role';
-import { ActivityForm } from './activity-form';
+import { ActivityDialog, type ActivityEditor } from './activity-dialog';
+import { useItineraryChange } from './use-itinerary-change';
 import { ItineraryDays } from './itinerary-days';
-import {
-  changeItinerary,
-  type Activity,
-  type Itinerary,
-  type ItineraryCommand,
-} from './itinerary.api';
-
-function ActivityDialog({
-  pending,
-  onClose,
-  children,
-  editing,
-}: {
-  pending: boolean;
-  onClose: () => void;
-  children: React.ReactNode;
-  editing: boolean;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
-  return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={titleId}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl backdrop:bg-foreground/30 sm:p-8"
-      onCancel={(event) => {
-        if (pending) event.preventDefault();
-        else onClose();
-      }}
-    >
-      <h2 id={titleId} className="mb-6 font-display text-2xl">
-        {editing ? 'Изменить мероприятие' : 'Новое мероприятие'}
-      </h2>
-      {children}
-    </dialog>
-  );
-}
+import { type Activity, type Itinerary } from './itinerary.api';
 
 export function ItineraryBoard({
   trip,
@@ -64,17 +21,12 @@ export function ItineraryBoard({
   initialDate: string;
   onReload: () => void;
 }) {
-  const client = useQueryClient();
   const readOnly = !canEditTrip(trip.role);
   const [offset, setOffset] = useState(() =>
     dayOffset(trip.startDate, initialDate),
   );
   const [dragging, setDragging] = useState(false);
-  const [editor, setEditor] = useState<{
-    date: string;
-    activity?: Activity;
-    version: string;
-  } | null>(null);
+  const [editor, setEditor] = useState<ActivityEditor | null>(null);
   const [deleting, setDeleting] = useState<{
     id: string;
     version: string;
@@ -85,27 +37,9 @@ export function ItineraryBoard({
     { length: Math.min(3, dayCount - firstDay) },
     (_, index) => dateAt(trip.startDate, firstDay + index),
   );
-  const mutation = useMutation({
-    mutationFn: ({
-      command,
-      version,
-    }: {
-      command: ItineraryCommand;
-      version: string;
-    }) => changeItinerary({ id: trip.id, updatedAt: version }, command),
-    retry: false,
-    async onSuccess(result) {
-      await client.cancelQueries({ queryKey: tripKeys.all });
-      client.setQueryData(tripKeys.itinerary(trip.id), result);
-      setEditor(null);
-      setDeleting(null);
-      await client.invalidateQueries({
-        queryKey: tripKeys.all,
-        predicate: (query) => query.queryKey[1] !== 'itinerary',
-      });
-    },
+  const mutation = useItineraryChange(trip.id, () => {
+    setDeleting(null);
   });
-  useTripAuthError(mutation.error);
   function reload() {
     setEditor(null);
     setDeleting(null);
@@ -234,28 +168,11 @@ export function ItineraryBoard({
       />
       {editor && !readOnly && (
         <ActivityDialog
-          pending={mutation.isPending}
-          editing={Boolean(editor.activity)}
+          trip={trip}
+          editor={editor}
           onClose={() => setEditor(null)}
-        >
-          <ActivityForm
-            trip={trip}
-            date={editor.date}
-            activity={editor.activity}
-            pending={mutation.isPending}
-            error={mutation.error}
-            onClose={() => setEditor(null)}
-            onReload={reload}
-            onSubmit={(input) =>
-              mutation.mutate({
-                command: editor.activity
-                  ? { type: 'update', id: editor.activity.id, input }
-                  : { type: 'create', input },
-                version: editor.version,
-              })
-            }
-          />
-        </ActivityDialog>
+          onReload={reload}
+        />
       )}
     </>
   );

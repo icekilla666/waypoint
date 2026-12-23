@@ -3,11 +3,17 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  ArrowUpRight,
+  Plus,
+  Pencil,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import {
+  ActivityDialog,
+  type ActivityEditor,
+} from '@/features/itinerary/activity-dialog';
+import { canEditTrip } from './trip-role';
 import { TripDayMap } from './trip-day-map';
 import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/features/maps/route-format';
@@ -60,6 +66,11 @@ export function TripDay({
   onReload: () => void;
 }) {
   const { startDate, endDate } = trip;
+  const [editor, setEditor] = useState<ActivityEditor | null>(null);
+  const editable = canEditTrip(trip.role);
+  function open(activity?: OverviewActivity) {
+    setEditor({ date, version: trip.updatedAt, activity });
+  }
   const [selection, setSelection] = useState<{
     date: string;
     id: string | null;
@@ -222,6 +233,17 @@ export function TripDay({
                     </details>
                   )}
                 </div>
+                {editable && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={'Изменить · ' + item.title}
+                    onClick={() => open(item)}
+                    className="text-primary"
+                  >
+                    <Pencil aria-hidden="true" />
+                  </Button>
+                )}
               </li>
             ))}
           </ol>
@@ -236,17 +258,28 @@ export function TripDay({
             </Link>
           </div>
         )}
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button
-            asChild
-            variant="ghost"
-            className="bg-secondary/70 text-primary"
-          >
-            <Link href={'/trips/' + trip.id + '/plan?date=' + date}>
-              Открыть план <ArrowUpRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
+        {editable &&
+          (trip.activities.length < 500 ? (
+            <Button
+              className="mt-5 w-full bg-secondary text-primary hover:bg-primary hover:text-white"
+              onClick={() => open()}
+            >
+              <Plus aria-hidden="true" /> Добавить мероприятие
+            </Button>
+          ) : (
+            <p role="status" className="mt-5 text-xs text-muted-foreground">
+              Достигнут лимит в 500 мероприятий
+            </p>
+          ))}
+        {editor && editable && (
+          <ActivityDialog
+            trip={trip}
+            editor={editor}
+            onClose={() => setEditor(null)}
+            onReload={onReload}
+            onSaved={selectDay}
+          />
+        )}
       </div>
       <TripDayMap
         trip={trip}
