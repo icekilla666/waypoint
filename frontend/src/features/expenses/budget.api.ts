@@ -21,13 +21,7 @@ const categorySchema = z.object({
   plannedTotal: amount,
   actualTotal: amount,
 });
-const summarySchema = z.object({
-  role: tripRoleSchema,
-  id: z.uuid(),
-  title: z.string(),
-  currency: z.enum(['RUB', 'USD', 'EUR']),
-  budget: amount,
-  updatedAt: z.iso.datetime(),
+export const expenseTotalsSchema = z.object({
   total: count,
   plannedKnown: count,
   actualKnown: count,
@@ -36,6 +30,14 @@ const summarySchema = z.object({
   remainingPlanned: balance,
   remainingActual: balance,
   categories: z.array(categorySchema),
+});
+const summarySchema = expenseTotalsSchema.extend({
+  role: tripRoleSchema,
+  id: z.uuid(),
+  title: z.string(),
+  currency: z.enum(['RUB', 'USD', 'EUR']),
+  budget: amount,
+  updatedAt: z.iso.datetime(),
 });
 export type BudgetSummary = z.infer<typeof summarySchema>;
 

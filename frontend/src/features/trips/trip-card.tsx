@@ -9,16 +9,10 @@ import Link from 'next/link';
 
 import { TravelCover } from '@/components/travel-cover';
 import { dateRange } from './trip-dates';
-import { tripStatus } from './trip-filters';
+import { TripStatusBadge } from './trip-status';
+import { roleNames } from './trip-role';
 import { formatTripBudget } from './trip.format';
 import type { TripSummary } from './trips.api';
-
-const statuses = {
-  active: { label: 'В пути', color: 'bg-primary text-white' },
-  upcoming: { label: 'Предстоит', color: 'bg-[#fff1da] text-foreground' },
-  past: { label: 'Завершено', color: 'bg-background text-foreground' },
-};
-const roles = { OWNER: 'Владелец', EDITOR: 'Редактор', VIEWER: 'Наблюдатель' };
 
 export function TripCard({
   trip,
@@ -29,7 +23,6 @@ export function TripCard({
   today: string;
   wide: boolean;
 }) {
-  const status = statuses[tripStatus(trip.startDate, trip.endDate, today)];
   return (
     <Link
       href={'/trips/' + trip.id}
@@ -41,11 +34,7 @@ export function TripCard({
       >
         <TravelCover key={trip.image?.url} url={trip.image?.url} />
         <div className="relative flex items-center justify-between gap-3">
-          <span
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${status.color}`}
-          >
-            {status.label}
-          </span>
+          <TripStatusBadge trip={trip} today={today} />
           <span className="grid size-9 place-items-center rounded-full bg-background/90 text-primary transition-colors group-hover:bg-white">
             <ArrowUpRight className="size-5" aria-hidden="true" />
           </span>
@@ -78,7 +67,7 @@ export function TripCard({
           <span className="inline-flex items-center gap-1.5">
             <Users aria-hidden="true" className="size-4 text-primary" />
             <span className="sr-only">Участников</span>
-            {trip.memberCount} · {roles[trip.role]}
+            {trip.memberCount} · {roleNames[trip.role]}
           </span>
           {trip.budget !== null && (
             <span className="inline-flex items-center gap-1.5">

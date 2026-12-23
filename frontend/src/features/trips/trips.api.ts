@@ -188,6 +188,7 @@ export const tripKeys = {
   all: ['trips'] as const,
   list: (page: number, filter?: ListFilter) =>
     ['trips', 'list', page, filter] as const,
+  overview: (id: string) => ['trips', 'overview', id] as const,
   detail: (id: string) => ['trips', 'detail', id] as const,
   itinerary: (id: string) => ['trips', 'itinerary', id] as const,
   expenses: (id: string, page: number) =>

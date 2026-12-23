@@ -10,3 +10,9 @@ export const tripRoleLabels = {
 export function canEditTrip(role: TripRole) {
   return role !== 'VIEWER';
 }
+
+export const roleNames = {
+  OWNER: 'Владелец',
+  EDITOR: 'Редактор',
+  VIEWER: 'Наблюдатель',
+};

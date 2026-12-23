@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import { SourceCredits } from './source-credits';
 
-export function MapDataCredits() {
+export function MapDataCredits({ children }: { children?: ReactNode }) {
   return (
     <SourceCredits>
       <p>
@@ -17,6 +18,7 @@ export function MapDataCredits() {
           © OpenStreetMap contributors
         </a>
       </p>
+      {children}
     </SourceCredits>
   );
 }

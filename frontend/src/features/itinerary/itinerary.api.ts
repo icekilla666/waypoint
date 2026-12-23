@@ -4,7 +4,7 @@ import { requestTrip, TripError } from '@/features/trips/trips.api';
 import { tripRoleSchema } from '@/features/trips/trip-role';
 import { placeSchema } from '@/features/places/places.api';
 
-const activitySchema = z.object({
+export const activitySchema = z.object({
   id: z.uuid(),
   title: z.string(),
   date: z.iso.date(),
