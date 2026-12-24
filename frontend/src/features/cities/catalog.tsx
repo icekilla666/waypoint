@@ -124,14 +124,14 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
       <CatalogBanner filters={filters} />
       <div className="mx-auto max-w-[1392px] px-5 pt-7 pb-14 sm:px-8 sm:pt-9">
         <section aria-label="Города">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex h-11 max-w-[calc(100vw-2.5rem)] items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-white">
+          <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:justify-between sm:gap-4">
+            <div className="contents sm:flex sm:min-w-0 sm:items-center sm:gap-3">
+              <label className="flex h-11 min-w-0 items-center gap-2 rounded-full bg-primary px-3 text-base sm:px-4 md:text-sm font-bold text-white">
                 <Globe2 className="size-5 shrink-0" aria-hidden="true" />
                 <select
                   aria-label="Страна"
                   value={country}
-                  className="max-w-52 min-w-0 cursor-pointer truncate bg-primary pr-1 outline-offset-2"
+                  className="h-full w-full min-w-0 cursor-pointer truncate sm:w-auto sm:max-w-52 bg-primary pr-1 outline-offset-2"
                   onChange={(event) =>
                     router.push(
                       path({ country: event.target.value, page: 1 }),
@@ -154,14 +154,18 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                 <Link
                   href={reset}
                   scroll={false}
-                  className="flex min-h-10 items-center gap-2 text-sm font-semibold text-primary hover:underline"
+                  className="col-span-2 row-start-2 flex min-h-11 w-fit items-center gap-2 px-2 text-sm font-semibold text-primary hover:underline"
                 >
                   <X aria-hidden="true" className="size-4" />
                   Сбросить
                 </Link>
               )}
             </div>
-            <div role="group" aria-label="Вид каталога" className="flex gap-1">
+            <div
+              role="group"
+              aria-label="Вид каталога"
+              className="col-start-2 row-start-1 flex gap-1"
+            >
               {(['grid', 'list'] as const).map((mode) => {
                 const Icon = mode === 'grid' ? LayoutGrid : List;
                 return (
@@ -169,6 +173,7 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                     key={mode}
                     variant={mode === view ? 'default' : 'ghost'}
                     size="icon"
+                    className="size-11"
                     aria-label={mode === 'grid' ? 'Сетка' : 'Список'}
                     aria-pressed={mode === view}
                     onClick={() =>
@@ -227,12 +232,12 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                     key={city.id}
                     prefetch={false}
                     href={'/cities/' + city.id + catalogQuery(filters)}
-                    className={`group relative isolate flex min-w-0 gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${list ? 'items-center py-4' : 'min-h-56 items-end overflow-hidden rounded-[1.35rem] bg-primary p-6 text-white xl:min-h-64'}`}
+                    className={`group relative isolate flex min-w-0 gap-3 sm:gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${list ? 'items-center py-4' : 'min-h-52 items-end overflow-hidden rounded-[1.35rem] bg-primary px-5 pt-16 pb-5 text-white sm:min-h-56 sm:px-6 sm:pb-6 xl:min-h-64'}`}
                   >
                     <div
                       className={
                         list
-                          ? 'relative isolate h-20 w-24 shrink-0 overflow-hidden rounded-2xl sm:h-24 sm:w-40'
+                          ? 'relative isolate h-16 w-18 shrink-0 overflow-hidden rounded-2xl sm:h-24 sm:w-40'
                           : 'absolute inset-0 -z-10'
                       }
                     >
@@ -244,7 +249,7 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                         }
                       />
                       {!list && (
-                        <div className="absolute inset-0 bg-linear-to-t from-[#081d16]/95 via-[#081d16]/20 to-transparent" />
+                        <div className="absolute inset-0 bg-linear-to-t from-[#081d16]/95 via-[#081d16]/40 to-transparent" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -274,7 +279,11 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
               })}
             </div>
           ) : !list && query.data.total > 0 ? (
-            <Button asChild variant="ghost">
+            <Button
+              asChild
+              variant="ghost"
+              className="h-auto min-h-12 max-w-full px-3 py-2 text-center"
+            >
               <Link scroll={false} href={path({ view: 'list', page: 1 })}>
                 Показать города без фотографий
               </Link>

@@ -3,11 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CalendarDays, CirclePlus } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { SourceCredits } from '@/components/source-credits';
 import { TravelCover } from '@/components/travel-cover';
 import { Button } from '@/components/ui/button';
+import { visibleCards } from '@/features/places/visible-cards';
 import { ImageCredit } from '@/features/places/place-credits';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { dateRange, startLabel } from '@/features/trips/trip-dates';
@@ -46,7 +47,7 @@ function Collection({
 
 function Retry({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="flex items-center gap-3 text-sm">
+    <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
       Не удалось загрузить данные
       <Button variant="ghost" onClick={onRetry}>
         Повторить
@@ -71,7 +72,8 @@ export function Collections({ userId }: { userId?: string }) {
     queryFn: ({ signal }) => getHighlights(signal),
     staleTime: 300000,
   });
-  const places = highlights.data ?? [];
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const places = visibleCards(highlights.data ?? [], false, failed);
   return (
     <>
       {userId && (
@@ -149,14 +151,21 @@ export function Collections({ userId }: { userId?: string }) {
           ) : highlights.isError ? (
             <Retry onRetry={() => void highlights.refetch()} />
           ) : (
-            <div className="grid grid-flow-col auto-cols-[77%] snap-x gap-4 overflow-x-auto pb-2 sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-fr">
+            <div className="grid grid-flow-col auto-cols-[85%] snap-x gap-4 overflow-x-auto overscroll-x-contain pb-2 sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-fr">
               {places.map((place) => (
                 <Link
                   key={place.id}
+                  prefetch={false}
                   href={(userId ? '/' : '/login?next=') + 'places/' + place.id}
                   className="group relative flex min-h-56 min-w-0 snap-start items-end overflow-hidden rounded-[1.35rem] bg-primary p-5 text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
                 >
-                  <TravelCover key={place.image.url} url={place.image.url} />
+                  <TravelCover
+                    key={place.image.url}
+                    url={place.image.url}
+                    onFailure={(url) =>
+                      setFailed((current) => new Set(current).add(url))
+                    }
+                  />
                   <h3 className="relative line-clamp-3 font-display text-[22px] leading-tight font-bold wrap-anywhere">
                     {place.name}
                   </h3>

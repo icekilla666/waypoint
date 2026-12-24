@@ -52,8 +52,8 @@ export function Home() {
             placeholder="blur"
             className="-z-20 object-cover object-[68%_center] sm:object-[center_49%]"
           />
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#fff8ebfa_0%,#fff5e3eb_37%,#fff5e300_76%)] sm:bg-[linear-gradient(90deg,#fff8edf2_0%,#fff5e6db_33%,#fff3df00_82%)] lg:bg-[linear-gradient(90deg,#fff8eddb_0%,#fff6e5b3_31%,#fff3df00_64%)]" />
-          <div className="mx-auto max-w-[1392px] px-5 pt-9 pb-44 sm:px-8 sm:py-14 lg:py-[clamp(3.75rem,5vw,5.75rem)]">
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#fff8ebfa_0%,#fff5e3eb_43%,#fff5e300_82%)] sm:bg-[linear-gradient(90deg,#fff8edf2_0%,#fff5e6db_33%,#fff3df00_82%)] lg:bg-[linear-gradient(90deg,#fff8eddb_0%,#fff6e5b3_31%,#fff3df00_64%)]" />
+          <div className="mx-auto max-w-[1392px] px-5 pt-8 pb-[clamp(8rem,21svh,12rem)] sm:px-8 sm:py-14 lg:py-[clamp(3.75rem,5vw,5.75rem)]">
             <h1 className="font-display text-[clamp(2rem,7.8vw,4.35rem)] leading-[1.03] font-bold tracking-[-0.04em] text-[#12382b] sm:text-[clamp(2.5rem,4.6vw,4.35rem)]">
               Планируй
               <br />
@@ -62,8 +62,11 @@ export function Home() {
             <p className="mt-5 max-w-[26rem] text-base leading-snug font-medium text-[#36463c] sm:text-lg lg:text-xl">
               Собери маршрут по дням, выбери места и рассчитай бюджет поездки
             </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:gap-4">
-              <Button asChild className="h-[52px] rounded-2xl px-6 text-[15px]">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
+              <Button
+                asChild
+                className="h-[52px] rounded-2xl px-3 text-[15px] sm:px-6"
+              >
                 <Link href={user ? '/trips/new' : '/register?next=trips/new'}>
                   <Plus aria-hidden="true" />
                   Создать путешествие
@@ -72,7 +75,7 @@ export function Home() {
               <Button
                 asChild
                 variant="ghost"
-                className="h-[52px] rounded-2xl border border-primary/55 bg-background/85 px-6 text-[15px]"
+                className="h-[52px] rounded-2xl border border-primary/55 bg-background/85 px-3 text-[15px] sm:px-6"
               >
                 <Link href={cities}>Исследовать направления</Link>
               </Button>
@@ -80,7 +83,7 @@ export function Home() {
           </div>
         </section>
         <div className="mx-auto max-w-[1392px] px-5 pb-12 sm:px-8">
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-5 py-7 sm:gap-6 lg:grid-cols-4 lg:py-8">
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 py-6 sm:gap-6 lg:grid-cols-4 lg:py-8">
             {features.map(({ icon: Icon, title, text }) => (
               <li
                 key={title}

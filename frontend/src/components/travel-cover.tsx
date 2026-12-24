@@ -4,7 +4,13 @@ import { MountainSnow } from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
 
-export function TravelCover({ url }: { url?: string }) {
+export function TravelCover({
+  url,
+  onFailure,
+}: {
+  url?: string;
+  onFailure?: (url: string) => void;
+}) {
   const [failed, setFailed] = useState(false);
   return (
     <>
@@ -15,7 +21,10 @@ export function TravelCover({ url }: { url?: string }) {
           fill
           unoptimized
           className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
-          onError={() => setFailed(true)}
+          onError={() => {
+            setFailed(true);
+            onFailure?.(url);
+          }}
         />
       ) : (
         <div className="absolute inset-0 bg-linear-to-br from-primary via-[#497866] to-[#a5bba0]">

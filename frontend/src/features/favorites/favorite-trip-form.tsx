@@ -99,7 +99,7 @@ export function FavoriteTripForm({
               <select
                 value={selected?.id ?? ''}
                 disabled={mutation.isPending}
-                className="mt-2 h-12 w-full rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="mt-2 h-12 w-full min-w-0 truncate rounded-xl border border-border bg-background px-3 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onChange={(event) => {
                   setSelected(
                     query.data.items.find(
@@ -169,7 +169,7 @@ export function FavoriteTripForm({
       )}
       {selected && (
         <div className="mt-5">
-          <p className="mb-5 text-xs leading-6 text-muted-foreground">
+          <p className="mb-5 text-xs leading-6 wrap-anywhere text-muted-foreground">
             Города · {selected.cities.map((city) => city.name).join(', ')}
           </p>
           <ActivityForm

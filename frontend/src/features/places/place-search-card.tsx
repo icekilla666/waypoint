@@ -33,11 +33,11 @@ export function PlaceResults({
     );
   return (
     <>
-      <div className="my-5 flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="text-sm text-muted-foreground">
+      <div className="my-5 flex items-center justify-between gap-2">
+        <p role="status" className="text-xs text-muted-foreground sm:text-sm">
           {list
-            ? 'Всего мест: ' + items.length
-            : 'Мест с фото: ' + withPhotos.length + ' из ' + items.length}
+            ? 'Всего мест · ' + items.length
+            : 'С фото · ' + withPhotos.length + ' из ' + items.length}
         </p>
         <div
           role="group"
@@ -46,6 +46,7 @@ export function PlaceResults({
         >
           <Button
             size="icon"
+            className="size-11"
             aria-label="Сетка с фото"
             variant={list ? 'ghost' : 'default'}
             aria-pressed={!list}
@@ -54,7 +55,7 @@ export function PlaceResults({
             <LayoutGrid aria-hidden="true" />
           </Button>
           <Button
-            className="h-10"
+            className="h-11 px-3 sm:px-5"
             variant={list ? 'default' : 'ghost'}
             aria-pressed={list}
             onClick={() => setList(true)}
@@ -88,10 +89,10 @@ export function PlaceResults({
               key={place.providerId}
               prefetch={false}
               href={href}
-              className={`group flex min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${list ? 'items-center gap-4 py-4' : 'flex-col overflow-hidden rounded-[1.4rem] bg-card shadow-[0_8px_32px_-24px_#222b2640]'}`}
+              className={`group flex min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${list ? 'items-center gap-3 py-4 sm:gap-4' : 'flex-col overflow-hidden rounded-[1.4rem] bg-card shadow-[0_8px_32px_-24px_#222b2640]'}`}
             >
               <div
-                className={`relative overflow-hidden bg-secondary ${list ? 'grid h-16 w-20 shrink-0 place-items-center rounded-xl sm:h-24 sm:w-36' : 'aspect-[4/3]'}`}
+                className={`relative overflow-hidden bg-secondary ${list ? 'grid h-16 w-18 shrink-0 place-items-center rounded-xl sm:h-24 sm:w-36' : 'aspect-[3/2] sm:aspect-[4/3]'}`}
               >
                 {url && !failed.has(url) ? (
                   <Image
@@ -134,7 +135,11 @@ export function PlaceResults({
         })}
       </div>
       {!visible.length && (
-        <Button variant="ghost" onClick={() => setList(true)}>
+        <Button
+          className="h-auto min-h-12 max-w-full px-3 py-2"
+          variant="ghost"
+          onClick={() => setList(true)}
+        >
           Показать места без фотографий
         </Button>
       )}

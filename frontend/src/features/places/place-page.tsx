@@ -54,7 +54,7 @@ export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
   if (query.isPending)
     return (
       <div role="status" className="mx-auto max-w-[1440px] px-5 py-7 sm:px-8">
-        <div className="h-[55vh] min-h-80 animate-pulse rounded-[2rem] bg-secondary motion-reduce:animate-none" />
+        <div className="h-[clamp(20rem,45svh,30rem)] lg:h-[32rem] animate-pulse rounded-[2rem] bg-secondary motion-reduce:animate-none" />
         <p className="mt-6 text-sm text-muted-foreground">Загружаем место</p>
       </div>
     );
@@ -81,9 +81,7 @@ export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
   const hasPhoto = place.image && !failedPhoto;
   return (
     <article className="mx-auto max-w-[1440px] px-4 pb-20 pt-5 sm:px-8 sm:pt-7">
-      <section
-        className={`relative isolate flex min-h-[30rem] flex-col justify-end overflow-hidden rounded-[1.7rem] p-6 sm:min-h-[36rem] sm:rounded-[2rem] sm:p-12 ${hasPhoto ? 'text-white' : 'bg-primary text-primary-foreground'}`}
-      >
+      <section className="relative isolate flex min-h-[clamp(20rem,45svh,30rem)] flex-col overflow-hidden rounded-3xl bg-primary p-5 text-white sm:rounded-[2rem] sm:p-9 lg:min-h-[32rem] lg:p-12">
         {hasPhoto && (
           <>
             <Image
@@ -96,7 +94,7 @@ export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
               className="-z-20 object-cover"
               onError={() => setFailedPhoto(true)}
             />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/10 to-black/20" />
+            <div className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 via-black/35 to-black/20" />
           </>
         )}
         {!hasPhoto && (
@@ -105,38 +103,35 @@ export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
             className="absolute -right-20 -top-20 -z-10 size-[34rem] rounded-full border-[80px] border-white/[0.04]"
           />
         )}
-        <nav
-          aria-label="Навигация по месту"
-          className="absolute left-6 top-6 sm:left-12 sm:top-9"
-        >
+        <nav aria-label="Навигация по месту" className="mb-auto pb-12">
           <Link
             href={cityId ? '/cities/' + cityId : '/trips'}
-            className="inline-flex items-center gap-2 rounded-full bg-black/15 px-4 py-2 text-[11px] font-semibold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-black/40 px-4 py-2 text-xs font-semibold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             <ArrowLeft aria-hidden="true" className="size-3.5" />
             {cityId ? 'К городу' : 'Мои путешествия'}
           </Link>
         </nav>
-        <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.3em] text-white/75">
-          Waypoint / места
-        </p>
-        <h1 className="max-w-4xl text-balance font-display text-4xl leading-[1.05] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
+        <h1 className="max-w-4xl font-display text-[clamp(1.875rem,8vw,3rem)] leading-[1.1] font-bold tracking-[-0.035em] text-balance wrap-anywhere sm:text-5xl lg:text-7xl">
           {place.name}
         </h1>
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2 sm:mt-6">
           {placeLabels(place.kinds).map((label) => (
             <span
               key={label}
-              className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[11px] backdrop-blur-md"
+              className="rounded-full border border-white/25 bg-black/25 px-3 py-1.5 text-[11px] backdrop-blur-md"
             >
               {label}
             </span>
           ))}
         </div>
       </section>
-      <div className="grid items-start gap-8 pb-4 pt-9 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-16 lg:pt-12">
-        <section className="min-w-0 px-1 sm:px-3" aria-labelledby="about-place">
-          <div className="mb-8 flex items-center gap-4">
+      <div className="grid grid-cols-1 items-start gap-6 pt-4 pb-4 sm:pt-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-12 lg:pt-10">
+        <section
+          className="order-2 min-w-0 px-1 wrap-anywhere sm:px-3 lg:order-first"
+          aria-labelledby="about-place"
+        >
+          <div className="mb-4 flex items-center gap-4 sm:mb-8">
             <span aria-hidden="true" className="h-px w-9 bg-accent" />
             <h2
               id="about-place"
@@ -177,27 +172,44 @@ export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
             articleSource={place.article?.sourceUrl}
           />
         </section>
-        <aside className={`space-y-5 ${adding ? '' : 'lg:sticky lg:top-7'}`}>
-          <section className="rounded-[1.5rem] border border-border bg-card p-5 shadow-[0_12px_40px_-30px_#222b2640]">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              В ваш маршрут
-            </p>
+        <aside
+          className={`contents lg:block lg:min-w-0 lg:space-y-5 ${adding ? '' : 'lg:sticky lg:top-7'}`}
+        >
+          <section
+            aria-label="Действия с местом"
+            className="order-first grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-1 lg:rounded-3xl lg:bg-card lg:p-5 lg:shadow-sm"
+          >
             <FavoriteButton placeId={place.id} />
             <Button
-              className="mt-3 w-full"
+              className="w-full px-3"
+              aria-expanded={adding}
               onClick={() => setAdding((value) => !value)}
             >
               {adding ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
               {adding ? 'Закрыть' : 'Добавить в путешествие'}
             </Button>
             {adding && (
-              <FavoriteTripForm
-                place={place}
-                onClose={() => setAdding(false)}
-              />
+              <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+                <FavoriteTripForm
+                  place={place}
+                  onClose={() => setAdding(false)}
+                />
+              </div>
             )}
+            <a
+              href="#place-map"
+              className="flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-primary sm:col-span-2 lg:hidden"
+            >
+              <MapPin aria-hidden="true" className="size-4" />
+              Показать на карте
+            </a>
           </section>
-          <section className="overflow-hidden rounded-[1.5rem] border border-border bg-card p-3">
+          <section
+            id="place-map"
+            tabIndex={-1}
+            aria-label="Расположение"
+            className="order-3 min-w-0 scroll-mt-4 overflow-hidden rounded-3xl bg-card p-3"
+          >
             <TripMap
               placeId={place.id}
               points={[
@@ -230,7 +242,7 @@ export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
           </section>
           <Link
             href="/favorites"
-            className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-primary"
+            className="order-4 flex min-h-11 items-center justify-between px-3 py-2 text-xs font-semibold text-primary"
           >
             Больше сохранённых мест
             <ArrowUpRight aria-hidden="true" className="size-4" />

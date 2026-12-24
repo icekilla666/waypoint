@@ -34,7 +34,7 @@ const schema = z.object({
     ),
 });
 const selectClass =
-  'h-12 w-full rounded-xl border border-border bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'h-12 w-full min-w-0 truncate rounded-xl border border-border bg-card px-3 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 function PlacesSearch({ trip }: { trip: Trip }) {
   const [submitted, setSubmitted] = useState<PlaceSearch | null>(null);
@@ -66,7 +66,7 @@ function PlacesSearch({ trip }: { trip: Trip }) {
           if (submitted && JSON.stringify(submitted) === JSON.stringify(input))
             void search.refetch();
         })}
-        className="mt-8 grid gap-5 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_auto] lg:items-end"
+        className="mt-6 grid grid-cols-1 gap-4 rounded-2xl bg-card p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-end"
       >
         <div className="space-y-2">
           <label htmlFor="places-city" className="text-xs font-semibold">
@@ -137,7 +137,7 @@ function PlacesSearch({ trip }: { trip: Trip }) {
         </Button>
       </form>
       {submitted && (
-        <p className="mt-5 text-xs leading-6 text-muted-foreground">
+        <p className="mt-5 text-xs leading-6 wrap-anywhere text-muted-foreground">
           {city?.name} · {placeCategories[submitted.category]} · 10 км от центра
         </p>
       )}

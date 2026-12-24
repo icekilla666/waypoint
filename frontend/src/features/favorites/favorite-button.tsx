@@ -26,21 +26,25 @@ export function FavoriteButton({ placeId }: { placeId: string }) {
   useFavoriteAuthError(mutation.error);
   if (query.isError)
     return (
-      <div className="mt-5">
+      <div className="min-w-0">
         <p role="alert" className="text-xs leading-6 text-destructive">
           {query.error.message}
         </p>
-        <Button variant="ghost" onClick={() => void query.refetch()}>
+        <Button
+          className="h-auto min-h-12 w-full px-3"
+          variant="ghost"
+          onClick={() => void query.refetch()}
+        >
           Повторить проверку избранного
         </Button>
       </div>
     );
   const saved = query.data?.saved ?? false;
   return (
-    <div className="mt-5">
+    <div className="min-w-0">
       <Button
         variant="ghost"
-        className="w-full"
+        className="w-full bg-secondary/70 px-3 text-primary"
         disabled={query.isPending || mutation.isPending}
         aria-pressed={saved}
         aria-label={
@@ -59,11 +63,7 @@ export function FavoriteButton({ placeId }: { placeId: string }) {
             className={saved ? 'fill-primary text-primary' : ''}
           />
         )}
-        {query.isPending
-          ? 'Проверяем избранное'
-          : saved
-            ? 'В избранном'
-            : 'Сохранить в избранное'}
+        {query.isPending ? 'Проверяем…' : saved ? 'В избранном' : 'В избранное'}
       </Button>
       {mutation.error && (
         <p role="alert" className="mt-3 text-xs leading-6 text-destructive">

@@ -99,7 +99,7 @@ function Sights({ cityId }: { cityId: string }) {
             <Button
               key={category}
               variant={input.category === category ? 'default' : 'ghost'}
-              className="h-10 rounded-full px-4 text-[13px] aria-[pressed=false]:bg-secondary/65 aria-[pressed=false]:hover:bg-secondary"
+              className="h-11 rounded-full px-3 text-[13px] sm:px-4 aria-[pressed=false]:bg-secondary/65 aria-[pressed=false]:hover:bg-secondary"
               aria-pressed={input.category === category}
               onClick={() => submit(category)}
             >
@@ -194,11 +194,11 @@ export function Destination({
     <>
       <section className="relative isolate overflow-hidden bg-primary text-white">
         <CityCover key={cover?.url} url={cover?.url} />
-        <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#102b22]/95 via-[#102b22]/55 to-[#102b22]/10" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#102b22]/95 via-[#102b22]/55 to-[#102b22]/20 sm:bg-linear-to-r" />
         <div className="mx-auto flex min-h-72 max-w-[1392px] flex-col items-start justify-between gap-8 px-5 pt-7 pb-10 sm:min-h-80 sm:px-8 sm:pb-12">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-2 rounded-full bg-black/25 px-4 py-2 text-sm font-semibold backdrop-blur-md"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-black/40 px-4 py-2 text-sm font-semibold backdrop-blur-md"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             Направления
@@ -209,7 +209,7 @@ export function Destination({
                 .filter((value) => value && value !== name)
                 .join(', ')}
             </p>
-            <h1 className="max-w-4xl font-display text-5xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-7xl">
+            <h1 className="max-w-4xl font-display text-[clamp(2rem,9vw,3rem)] leading-tight font-bold tracking-tight wrap-anywhere sm:text-6xl lg:text-7xl">
               {name}
             </h1>
             <Button
