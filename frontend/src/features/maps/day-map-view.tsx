@@ -31,18 +31,15 @@ const TripMap = dynamic(
 
 export function DayMapView({
   trip,
-  initialDate,
+  date,
+  onDateChange,
   onReloadTrip,
 }: {
   trip: Trip;
-  initialDate?: string;
+  date: string;
+  onDateChange: (value: string) => void;
   onReloadTrip: () => void;
 }) {
-  const [date, setDate] = useState(
-    initialDate && initialDate >= trip.startDate && initialDate <= trip.endDate
-      ? initialDate
-      : trip.startDate,
-  );
   const [focus, setFocus] = useState<MapFocus>({ id: null, revision: 0 });
   const [route, setRoute] = useState<DayRoute>();
   const query = useQuery({
@@ -65,12 +62,8 @@ export function DayMapView({
   }
   return (
     <div className="mt-6">
-      <p className="max-w-xl text-sm leading-7 text-muted-foreground">
-        Места выбранного дня на карте — номера и порядок совпадают с планом
-        мероприятий
-      </p>
-      <div className="mt-5 flex flex-wrap items-end gap-3">
-        <div className="space-y-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-2 sm:flex sm:flex-wrap sm:gap-3">
+        <div className="min-w-0 space-y-2">
           <label htmlFor="map-day-date" className="text-xs font-semibold">
             День путешествия
           </label>
@@ -83,7 +76,7 @@ export function DayMapView({
             onChange={(event) => {
               const value = event.target.value;
               if (value >= trip.startDate && value <= trip.endDate) {
-                setDate(value);
+                onDateChange(value);
                 setRoute(undefined);
                 setFocus((current) => ({
                   id: null,
@@ -101,22 +94,36 @@ export function DayMapView({
               revision: current.revision + 1,
             }))
           }
+          className="px-3"
+          aria-label="Показать все места"
           disabled={!points.length}
         >
           <Expand aria-hidden="true" />
-          Показать все места
+          <span className="hidden sm:inline">Все места</span>
         </Button>
-        <Button variant="ghost" disabled={query.isFetching} onClick={reload}>
+        <Button
+          variant="ghost"
+          className="px-3"
+          aria-label="Обновить"
+          disabled={query.isFetching}
+          onClick={reload}
+        >
           <RefreshCw
             aria-hidden="true"
             className={
               query.isFetching ? 'animate-spin motion-reduce:animate-none' : ''
             }
           />
-          Обновить
+          <span className="hidden sm:inline">Обновить</span>
         </Button>
-        <Button asChild variant="ghost">
-          <Link href={`/trips/${trip.id}/plan`}>Открыть план</Link>
+        <Button
+          asChild
+          variant="ghost"
+          className="col-span-3 bg-secondary/60 text-primary sm:bg-transparent"
+        >
+          <Link href={`/trips/${trip.id}/plan?date=${date}`}>
+            Открыть план дня
+          </Link>
         </Button>
       </div>
       {query.isPending && (
@@ -135,8 +142,8 @@ export function DayMapView({
         </div>
       )}
       {query.isSuccess && (
-        <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0">
+        <div className="mt-4 grid grid-cols-1 items-start gap-4 sm:mt-7 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div id="day-places-map" className="min-w-0 scroll-mt-4">
             {points.length ? (
               <TripMap
                 tripId={trip.id}
@@ -152,7 +159,7 @@ export function DayMapView({
                 }
               />
             ) : (
-              <div className="flex h-[26rem] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border px-8 text-center">
+              <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border px-8 text-center">
                 <MapPin aria-hidden="true" className="size-7 text-primary" />
                 <p className="max-w-sm text-sm leading-7 text-muted-foreground">
                   В этот день пока нет мест с координатами — добавьте их из
@@ -194,12 +201,15 @@ export function DayMapView({
                         className={`h-auto w-full justify-start gap-3 whitespace-normal px-3 py-3 text-left ${focus.id === activity.id ? 'bg-secondary' : ''}`}
                         disabled={!activity.place}
                         aria-label={`Показать ${activity.title} на карте`}
-                        onClick={() =>
+                        onClick={() => {
+                          document
+                            .getElementById('day-places-map')
+                            ?.scrollIntoView({ block: 'nearest' });
                           setFocus((current) => ({
                             id: activity.id,
                             revision: current.revision + 1,
-                          }))
-                        }
+                          }));
+                        }}
                       >
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary">
                           {index + 1}

@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { selectedDate } from '@/features/trips/trip-dates';
@@ -18,6 +19,7 @@ export function ItineraryView({
   id: string;
   initialDate?: string;
 }) {
+  const requestedDate = useSearchParams().get('date') ?? initialDate;
   const query = useQuery({
     queryKey: tripKeys.itinerary(id),
     queryFn: ({ signal }) => getItinerary(id, signal),
@@ -59,32 +61,36 @@ export function ItineraryView({
   const date = selectedDate(
     query.data.startDate,
     query.data.endDate,
-    initialDate ?? query.data.startDate,
+    requestedDate ?? query.data.startDate,
   );
   return (
-    <section className="mx-auto max-w-7xl px-6 py-12 sm:py-18">
+    <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-12">
       <Link
-        href={initialDate ? `/trips/${id}?date=${date}` : `/trips/${id}`}
-        className="mb-7 inline-flex items-center gap-2 rounded text-xs font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        href={requestedDate ? `/trips/${id}?date=${date}` : `/trips/${id}`}
+        className="mb-3 inline-flex min-h-11 items-center gap-2 rounded text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />К путешествию
       </Link>
       <p className="mb-3 break-words text-xs font-semibold text-primary">
         {query.data.title}
       </p>
-      <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
-        План по дням
-      </h1>
-      <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-        Соберите свой маршрут из прогулок, встреч и мест, которые хочется
-        увидеть
-      </p>
-      <Button asChild variant="ghost" className="mt-4">
-        <Link href={`/trips/${id}/places`}>Найти достопримечательности</Link>
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
+          План по дням
+        </h1>
+        <Button
+          asChild
+          variant="ghost"
+          className="bg-secondary/60 text-primary"
+        >
+          <Link href={`/trips/${id}/places`}>Найти места</Link>
+        </Button>
+      </div>
       <ItineraryBoard
-        key={date}
-        initialDate={date}
+        date={date}
+        onDateChange={(next) =>
+          window.history.replaceState(null, '', '?date=' + next)
+        }
         trip={query.data}
         onReload={() => void query.refetch()}
       />

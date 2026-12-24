@@ -171,7 +171,7 @@ export function TripMap({
       <div
         role="region"
         aria-label="Карта выбранных мест"
-        className={`relative isolate overflow-hidden rounded-2xl border border-border bg-secondary ${className ?? 'h-[26rem] sm:h-[34rem] lg:h-[40rem]'}`}
+        className={`relative isolate overflow-hidden rounded-2xl border border-border bg-secondary ${className ?? 'h-[clamp(17rem,52svh,32rem)] lg:h-[40rem]'}`}
       >
         <Map
           key={mapRevision}
@@ -186,10 +186,13 @@ export function TripMap({
           maxBounds={[-180, -85.05, 180, 85.05]}
           renderWorldCopies={false}
           scrollZoom={false}
+          cooperativeGestures
           dragRotate={false}
           touchPitch={false}
           attributionControl={false}
           locale={{
+            'CooperativeGesturesHandler.MobileHelpText':
+              'Передвигайте карту двумя пальцами',
             'Map.Title': 'Карта путешествия',
             'NavigationControl.ZoomIn': 'Приблизить',
             'NavigationControl.ZoomOut': 'Отдалить',
@@ -260,8 +263,10 @@ export function TripMap({
               closeOnClick={false}
               onClose={() => setDismissedRevision(focus.revision)}
             >
-              <p className="break-words pr-3 font-bold">{selectedPoint.name}</p>
-              <p className="break-words text-xs">{selectedPoint.label}</p>
+              <p className="pr-3 font-bold wrap-anywhere">
+                {selectedPoint.name}
+              </p>
+              <p className="text-xs wrap-anywhere">{selectedPoint.label}</p>
             </Popup>
           )}
         </Map>

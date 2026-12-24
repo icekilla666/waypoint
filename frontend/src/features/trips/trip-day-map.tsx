@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Expand, Route } from 'lucide-react';
+import { ArrowUp, Expand, Route } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -68,16 +68,22 @@ export function TripDayMap({
   const href =
     '/trips/' + trip.id + '/map' + (hasPlaces ? '?date=' + date : '');
   return (
-    <div id="trip-day-map" className="min-w-0 scroll-mt-5">
+    <div id="trip-day-map" tabIndex={-1} className="min-w-0 scroll-mt-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="font-bold">
           {hasPlaces ? 'Карта дня' : 'Города поездки'}
         </h3>
+        <a
+          href="#day-plan"
+          className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-bold text-primary md:hidden"
+        >
+          <ArrowUp className="size-4" aria-hidden="true" />К плану
+        </a>
         <Link
           aria-label="Открыть полную карту"
           href={href}
           prefetch={false}
-          className="grid size-10 place-items-center rounded-xl bg-secondary/60 text-primary hover:bg-secondary"
+          className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary/60 text-primary hover:bg-secondary"
         >
           <Expand className="size-4" aria-hidden="true" />
         </Link>
@@ -89,7 +95,7 @@ export function TripDayMap({
         onSelect={onSelect}
         overviewZoom={hasPlaces ? 15 : 10}
         route={route}
-        className="h-72 sm:h-[23rem]"
+        className="h-[clamp(16rem,46svh,23rem)] md:h-[23rem]"
       />
       {points.length > 20 ? (
         <p
@@ -101,12 +107,12 @@ export function TripDayMap({
       ) : (
         points.length >= 2 && (
           <div className="mt-3">
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_auto] md:grid-cols-1 min-[1100px]:grid-cols-[minmax(0,1fr)_auto]">
               <select
                 aria-label="Способ передвижения"
                 value={mode}
                 disabled={query.isFetching}
-                className="h-11 min-w-36 flex-1 rounded-xl bg-background px-2 text-sm font-semibold focus-visible:outline-ring"
+                className="h-11 w-full min-w-0 rounded-xl bg-background px-2 text-base md:text-sm font-semibold focus-visible:outline-ring"
                 onChange={(event) => {
                   const next = event.target.value;
                   if (

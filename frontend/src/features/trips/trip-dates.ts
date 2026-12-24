@@ -52,11 +52,19 @@ export function selectedDate(start: string, end: string, preferred: string) {
     : start;
 }
 
-export function dayWindow(start: string, end: string, date: string) {
+export function dayWindow(
+  start: string,
+  end: string,
+  date: string,
+  size: 3 | 7 = 7,
+) {
   const count = dayOffset(start, end) + 1;
   const index = dayOffset(start, date);
-  const first = Math.max(0, Math.min(index - 3, count - 7));
-  return Array.from({ length: Math.min(count, 7) }, (_, i) => ({
+  const first = Math.max(
+    0,
+    Math.min(index - Math.floor(size / 2), count - size),
+  );
+  return Array.from({ length: Math.min(count, size) }, (_, i) => ({
     date: dateAt(start, first + i),
     number: first + i + 1,
   }));

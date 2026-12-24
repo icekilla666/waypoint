@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
+  Map as MapIcon,
   Plus,
   Pencil,
 } from 'lucide-react';
@@ -35,7 +36,7 @@ const longDate = new Intl.DateTimeFormat('ru-RU', {
 function Thumbnail({ url }: { url?: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-secondary text-primary">
+    <span className="relative grid size-11 shrink-0 sm:size-14 place-items-center overflow-hidden rounded-xl bg-secondary text-primary">
       {url && !failed ? (
         <Image
           fill
@@ -87,41 +88,54 @@ export function TripDay({
     setSelection((previous) => ({ date, id, revision: previous.revision + 1 }));
   }
   const index = dayOffset(startDate, date);
+  const mobileDays = dayWindow(startDate, endDate, date, 3);
+  const multipleDays = startDate !== endDate;
   return (
     <section
       aria-label="План поездки"
-      className="grid min-w-0 gap-5 rounded-3xl bg-card p-4 shadow-[0_3px_16px_#222b260a] sm:p-5 md:grid-cols-2 lg:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.1fr)]"
+      id="day-plan"
+      className="grid min-w-0 scroll-mt-4 grid-cols-1 gap-4 rounded-3xl bg-card p-4 shadow-[0_3px_16px_#222b260a] sm:p-5 md:grid-cols-2 lg:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.1fr)]"
     >
       <div className="min-w-0 md:col-span-2 lg:col-span-1 lg:border-r lg:pr-4">
-        <h2 className="mb-3 text-lg font-extrabold">План поездки</h2>
-        <input
-          type="date"
-          aria-label="Выбрать день поездки"
-          min={startDate}
-          max={endDate}
-          value={date}
-          onChange={(event) => {
-            if (event.target.validity.valid && event.target.value)
-              selectDay(event.target.value);
-          }}
-          className="h-11 w-full min-w-0 rounded-xl bg-secondary/60 px-3 text-sm font-bold text-primary focus-visible:outline-ring"
-        />
-        <div className="mt-4 hidden space-y-1 lg:block">
-          {dayWindow(startDate, endDate, date).map((day) => (
-            <button
-              type="button"
-              key={day.date}
-              aria-current={day.date === date ? 'date' : undefined}
-              onClick={() => selectDay(day.date)}
-              className={`flex min-h-12 w-full items-center justify-between gap-1 rounded-xl px-2.5 text-left text-xs font-bold hover:bg-secondary ${day.date === date ? 'bg-secondary text-primary' : ''}`}
-            >
-              День {day.number}
-              <span className="text-[11px] font-medium">
-                {shortDate.format(new Date(day.date)).replaceAll('.', '')}
-              </span>
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:block">
+          <h2 className="text-lg font-extrabold">План поездки</h2>
+          {multipleDays && (
+            <input
+              type="date"
+              aria-label="Выбрать день поездки"
+              min={startDate}
+              max={endDate}
+              value={date}
+              onChange={(event) => {
+                if (event.target.validity.valid && event.target.value)
+                  selectDay(event.target.value);
+              }}
+              className="h-11 max-w-full min-w-0 rounded-xl bg-secondary/60 px-2 text-base font-semibold text-primary focus-visible:outline-ring md:text-sm lg:mt-3 lg:w-full"
+            />
+          )}
         </div>
+        {multipleDays && (
+          <div
+            role="group"
+            aria-label="Дни поездки"
+            className="mt-3 flex gap-1 lg:mt-4 lg:flex-col"
+          >
+            {dayWindow(startDate, endDate, date).map((day) => (
+              <button
+                type="button"
+                key={day.date}
+                aria-current={day.date === date ? 'date' : undefined}
+                onClick={() => selectDay(day.date)}
+                className={`min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-bold hover:bg-secondary aria-[current=date]:bg-primary aria-[current=date]:text-white sm:flex lg:min-h-12 lg:flex-row lg:justify-between lg:px-2.5 ${mobileDays.some((item) => item.date === day.date) ? 'flex' : 'hidden'}`}
+              >
+                День {day.number}
+                <span className="text-[11px] font-medium">
+                  {shortDate.format(new Date(day.date)).replaceAll('.', '')}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="min-w-0">
         <div className="flex items-center justify-between gap-1">
@@ -131,40 +145,49 @@ export function TripDay({
               {longDate.format(new Date(date))}
             </p>
           </div>
-          <div className="flex gap-1">
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={date === startDate}
-              onClick={() => selectDay(dateAt(date, -1))}
-              aria-label="Предыдущий день"
-            >
-              <ChevronLeft aria-hidden="true" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={date === endDate}
-              onClick={() => selectDay(dateAt(date, 1))}
-              aria-label="Следующий день"
-            >
-              <ChevronRight aria-hidden="true" />
-            </Button>
-          </div>
+          <a
+            href="#trip-day-map"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-secondary/60 px-3 text-sm font-bold text-primary md:hidden"
+          >
+            <MapIcon className="size-4" aria-hidden="true" />
+            Карта
+          </a>
+          {multipleDays && (
+            <div className="hidden gap-1 md:flex">
+              <Button
+                size="icon"
+                variant="ghost"
+                disabled={date === startDate}
+                onClick={() => selectDay(dateAt(date, -1))}
+                aria-label="Предыдущий день"
+              >
+                <ChevronLeft aria-hidden="true" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                disabled={date === endDate}
+                onClick={() => selectDay(dateAt(date, 1))}
+                aria-label="Следующий день"
+              >
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </div>
+          )}
         </div>
         {activities.length ? (
           <ol
-            className="mt-4 max-h-[28rem] space-y-4 overflow-y-auto py-1 pr-1"
+            className="mt-3 max-h-[clamp(16rem,52svh,28rem)] divide-y divide-border/60 overflow-y-auto md:max-h-[28rem]"
             key={date}
           >
             {activities.map((item, i) => (
-              <li key={item.id} className="flex gap-3">
+              <li key={item.id} className="relative flex gap-2 py-3 sm:gap-3">
                 {item.place ? (
                   <button
                     type="button"
                     aria-label={'Показать на карте · ' + item.title}
                     aria-pressed={focus.id === item.id}
-                    className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white aria-pressed:ring-2 aria-pressed:ring-accent"
+                    className="relative grid size-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white after:absolute after:-inset-1.5 aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-inset"
                     onClick={() => {
                       selectPoint(item.id);
                       document
@@ -175,7 +198,7 @@ export function TripDay({
                     {i + 1}
                   </button>
                 ) : (
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-primary">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-primary">
                     {i + 1}
                   </span>
                 )}
@@ -191,7 +214,7 @@ export function TripDay({
                         .join(' · ')}
                     </p>
                   )}
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 sm:gap-3">
                     {item.place && (
                       <Thumbnail
                         key={item.place.image?.url}
@@ -239,7 +262,7 @@ export function TripDay({
                     size="icon"
                     aria-label={'Изменить · ' + item.title}
                     onClick={() => open(item)}
-                    className="text-primary"
+                    className="size-11 text-primary"
                   >
                     <Pencil aria-hidden="true" />
                   </Button>
@@ -261,7 +284,7 @@ export function TripDay({
         {editable &&
           (trip.activities.length < 500 ? (
             <Button
-              className="mt-5 w-full bg-secondary text-primary hover:bg-primary hover:text-white"
+              className="mt-4 w-full bg-secondary px-2 text-primary hover:bg-primary hover:text-white"
               onClick={() => open()}
             >
               <Plus aria-hidden="true" /> Добавить мероприятие

@@ -14,17 +14,16 @@ import { type Activity, type Itinerary } from './itinerary.api';
 
 export function ItineraryBoard({
   trip,
-  initialDate,
+  date,
+  onDateChange,
   onReload,
 }: {
   trip: Itinerary;
-  initialDate: string;
+  date: string;
+  onDateChange: (date: string) => void;
   onReload: () => void;
 }) {
   const readOnly = !canEditTrip(trip.role);
-  const [offset, setOffset] = useState(() =>
-    dayOffset(trip.startDate, initialDate),
-  );
   const [dragging, setDragging] = useState(false);
   const [editor, setEditor] = useState<ActivityEditor | null>(null);
   const [deleting, setDeleting] = useState<{
@@ -32,7 +31,7 @@ export function ItineraryBoard({
     version: string;
   } | null>(null);
   const dayCount = dayOffset(trip.startDate, trip.endDate) + 1;
-  const firstDay = Math.min(offset, Math.max(0, dayCount - 1));
+  const firstDay = dayOffset(trip.startDate, date);
   const days = Array.from(
     { length: Math.min(3, dayCount - firstDay) },
     (_, index) => dateAt(trip.startDate, firstDay + index),
@@ -53,8 +52,8 @@ export function ItineraryBoard({
   }
   return (
     <>
-      <div className="mt-8 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border bg-card p-5">
-        <div className="space-y-2">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 rounded-2xl bg-card p-3 sm:flex sm:justify-between sm:p-5">
+        <div className="min-w-0 space-y-2">
           <label htmlFor="plan-date" className="text-xs font-semibold">
             Перейти к дню
           </label>
@@ -64,39 +63,43 @@ export function ItineraryBoard({
             min={trip.startDate}
             max={trip.endDate}
             disabled={dragging || mutation.isPending}
-            value={days[0]}
+            value={date}
             onChange={(event) => {
               const value = event.target.value;
               if (value >= trip.startDate && value <= trip.endDate)
-                setOffset(dayOffset(trip.startDate, value));
+                onDateChange(value);
             }}
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           <Button
             variant="ghost"
             size="icon"
+            className="size-11"
             disabled={dragging || mutation.isPending || firstDay === 0}
             aria-label="Предыдущие дни"
-            onClick={() => setOffset(Math.max(0, firstDay - 3))}
+            onClick={() =>
+              onDateChange(dateAt(trip.startDate, Math.max(0, firstDay - 3)))
+            }
           >
             <ArrowLeft aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
+            className="size-11"
             disabled={
               dragging || mutation.isPending || firstDay + 3 >= dayCount
             }
             aria-label="Следующие дни"
-            onClick={() => setOffset(firstDay + 3)}
+            onClick={() => onDateChange(dateAt(trip.startDate, firstDay + 3))}
           >
             <ArrowRight aria-hidden="true" />
           </Button>
         </div>
       </div>
       <p className="mt-4 text-xs leading-6 text-muted-foreground">
-        Время указывается по местному времени мероприятия
+        Местное время мероприятий
       </p>
       {trip.activities.length >= 500 && (
         <p className="mt-4 text-xs text-muted-foreground">
@@ -115,8 +118,8 @@ export function ItineraryBoard({
       )}
       <p className="mt-2 text-xs leading-6 text-muted-foreground">
         {readOnly
-          ? 'Роль Viewer · план доступен только для просмотра'
-          : 'Перетаскивайте за ручку или используйте пробел и стрелки на клавиатуре'}
+          ? 'Только просмотр'
+          : 'Для переноса потяните за ручку или нажмите пробел и используйте стрелки'}
       </p>
       {mutation.isPending && (
         <p role="status" className="mt-4 text-xs text-primary">
@@ -172,6 +175,9 @@ export function ItineraryBoard({
           editor={editor}
           onClose={() => setEditor(null)}
           onReload={reload}
+          onSaved={(next) => {
+            if (!days.includes(next)) onDateChange(next);
+          }}
         />
       )}
     </>

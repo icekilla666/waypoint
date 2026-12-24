@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { selectedDate } from '@/features/trips/trip-dates';
 import { canEditTrip } from '@/features/trips/trip-role';
 import { getTrip, TripError, tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
@@ -47,6 +48,7 @@ export function TripMapView({
   const [view, setView] = useState<'cities' | 'day'>(
     initialDate ? 'day' : 'cities',
   );
+  const [currentDate, setCurrentDate] = useState(initialDate);
   const [focus, setFocus] = useState<MapFocus>({ id: null, revision: 0 });
   const [route, setRoute] = useState<TripRoute>();
   const query = useQuery({
@@ -88,11 +90,25 @@ export function TripMapView({
       </section>
     );
   const trip = query.data;
+  const date = selectedDate(
+    trip.startDate,
+    trip.endDate,
+    currentDate ?? trip.startDate,
+  );
+  function showDay(next: string) {
+    setCurrentDate(next);
+    setView('day');
+    window.history.replaceState(null, '', '?date=' + next);
+  }
   return (
-    <section className="mx-auto max-w-7xl px-6 py-12 sm:py-18">
+    <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-12">
       <Link
-        href={`/trips/${id}`}
-        className="mb-7 inline-flex items-center gap-2 rounded text-xs font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        href={
+          currentDate || view === 'day'
+            ? `/trips/${id}?date=${date}`
+            : `/trips/${id}`
+        }
+        className="mb-3 inline-flex min-h-11 items-center gap-2 rounded text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />К путешествию
       </Link>
@@ -105,19 +121,22 @@ export function TripMapView({
       <div
         role="group"
         aria-label="Режим карты"
-        className="mt-6 flex flex-wrap gap-2"
+        className="mt-5 grid grid-cols-2 gap-2 sm:flex"
       >
         <Button
           variant={view === 'cities' ? 'default' : 'ghost'}
           aria-pressed={view === 'cities'}
-          onClick={() => setView('cities')}
+          onClick={() => {
+            setView('cities');
+            window.history.replaceState(null, '', window.location.pathname);
+          }}
         >
           Города
         </Button>
         <Button
           variant={view === 'day' ? 'default' : 'ghost'}
           aria-pressed={view === 'day'}
-          onClick={() => setView('day')}
+          onClick={() => showDay(date)}
         >
           План по дням
         </Button>
@@ -125,18 +144,17 @@ export function TripMapView({
       {view === 'day' ? (
         <DayMapView
           trip={trip}
-          initialDate={initialDate}
+          date={date}
+          onDateChange={showDay}
           onReloadTrip={() => void query.refetch()}
         />
       ) : (
         <>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-            Выберите город из списка, чтобы найти его на карте, номера
-            соответствуют порядку посещения
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
+              aria-label="Показать все города"
+              className="px-3"
               onClick={() =>
                 setFocus((current) => ({
                   id: null,
@@ -145,10 +163,12 @@ export function TripMapView({
               }
             >
               <Expand aria-hidden="true" />
-              Показать все города
+              Все города
             </Button>
             <Button
               variant="ghost"
+              aria-label="Обновить"
+              className="px-3"
               disabled={query.isFetching}
               onClick={() => void query.refetch()}
             >
@@ -160,40 +180,44 @@ export function TripMapView({
                     : ''
                 }
               />
-              Обновить
+              <span className="hidden sm:inline">Обновить</span>
             </Button>
             {canEditTrip(trip.role) && (
-              <Button asChild variant="ghost">
-                <Link href={`/trips/${id}/edit`}>
+              <Button asChild variant="ghost" className="px-3">
+                <Link href={`/trips/${id}/edit`} aria-label="Изменить города">
                   <Pencil aria-hidden="true" />
-                  Изменить города
+                  <span className="hidden sm:inline">Изменить города</span>
                 </Link>
               </Button>
             )}
           </div>
           {trip.cities.length ? (
-            <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-              <TripMap
-                tripId={id}
-                points={trip.cities.map((city, index) => ({
-                  ...city,
-                  number: index + 1,
-                  label: [city.region, city.country].filter(Boolean).join(', '),
-                }))}
-                focus={focus}
-                route={
-                  route?.tripId === trip.id &&
-                  route.updatedAt === trip.updatedAt
-                    ? route
-                    : undefined
-                }
-                onSelect={(cityId) =>
-                  setFocus((current) => ({
-                    id: cityId,
-                    revision: current.revision + 1,
-                  }))
-                }
-              />
+            <div className="mt-3 grid grid-cols-1 items-start gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+              <div id="cities-map" className="min-w-0 scroll-mt-4">
+                <TripMap
+                  tripId={id}
+                  points={trip.cities.map((city, index) => ({
+                    ...city,
+                    number: index + 1,
+                    label: [city.region, city.country]
+                      .filter(Boolean)
+                      .join(', '),
+                  }))}
+                  focus={focus}
+                  route={
+                    route?.tripId === trip.id &&
+                    route.updatedAt === trip.updatedAt
+                      ? route
+                      : undefined
+                  }
+                  onSelect={(cityId) =>
+                    setFocus((current) => ({
+                      id: cityId,
+                      revision: current.revision + 1,
+                    }))
+                  }
+                />
+              </div>
               <div className="min-w-0 space-y-5">
                 <RoutePlanner
                   trip={trip}
@@ -220,12 +244,15 @@ export function TripMapView({
                           variant="ghost"
                           className={`h-auto w-full justify-start gap-3 whitespace-normal px-3 py-3 text-left ${focus.id === city.id ? 'bg-secondary' : ''}`}
                           aria-label={`Показать ${city.name} на карте`}
-                          onClick={() =>
+                          onClick={() => {
+                            document
+                              .getElementById('cities-map')
+                              ?.scrollIntoView({ block: 'nearest' });
                             setFocus((current) => ({
                               id: city.id,
                               revision: current.revision + 1,
-                            }))
-                          }
+                            }));
+                          }}
                         >
                           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary">
                             {index + 1}

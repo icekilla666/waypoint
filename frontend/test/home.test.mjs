@@ -60,3 +60,31 @@ test('выбор дней охватывает края поездки и не �
   assert.equal(days.length, 7);
   assert.equal(days[3].date, start);
 });
+
+test('на телефоне видны соседние даты и доступен каждый день поездки', () => {
+  const start = '2028-02-26';
+  const end = '2028-03-04';
+  assert.deepEqual(dayWindow(start, start, start, 3), [
+    { date: start, number: 1 },
+  ]);
+  assert.equal(dayWindow(start, '2028-02-27', start, 3).length, 2);
+  for (let i = 0; i < 8; i++) {
+    const date = dateAt(start, i);
+    const days = dayWindow(start, end, date, 3);
+    const full = dayWindow(start, end, date);
+    assert.equal(days.length, 3);
+    assert.ok(
+      days.every((day) =>
+        full.some(
+          (other) => other.date === day.date && other.number === day.number,
+        ),
+      ),
+    );
+    for (let n = Math.max(0, i - 1); n <= Math.min(7, i + 1); n++)
+      assert.ok(
+        days.some(
+          (day) => day.number === n + 1 && day.date === dateAt(start, n),
+        ),
+      );
+  }
+});

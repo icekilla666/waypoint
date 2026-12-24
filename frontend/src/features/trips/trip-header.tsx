@@ -40,12 +40,12 @@ export function TripHeader({
   ];
   return (
     <header className="overflow-hidden rounded-[1.5rem] bg-card shadow-[0_3px_16px_#222b260a]">
-      <div className="group relative isolate flex min-h-64 flex-col justify-between gap-9 overflow-hidden bg-primary p-5 text-white sm:px-9 sm:py-7">
+      <div className="group relative isolate flex min-h-64 flex-col justify-between gap-6 overflow-hidden bg-primary p-4 sm:gap-9 text-white sm:px-9 sm:py-7">
         <TravelCover key={trip.image?.url} url={trip.image?.url} />
         <div className="absolute inset-0 bg-linear-to-r from-[#081d16]/65 via-[#081d16]/20 to-transparent" />
-        <div className="relative flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex flex-wrap items-center justify-between gap-1 sm:gap-3">
           <Link
-            className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-2 text-xs font-bold backdrop-blur-md hover:bg-black/50"
+            className="inline-flex min-h-11 items-center gap-1 rounded-full bg-black/40 px-2 sm:gap-2 sm:px-3 py-2 text-xs font-bold backdrop-blur-md hover:bg-black/50"
             href="/trips"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
@@ -57,7 +57,7 @@ export function TripHeader({
           <div className="min-w-0 flex-1 basis-96">
             <h1
               id="trip-title"
-              className="font-display text-4xl leading-tight font-bold wrap-anywhere sm:text-5xl lg:text-6xl"
+              className="font-display text-[clamp(1.875rem,8vw,2.25rem)] leading-tight font-bold wrap-anywhere sm:text-5xl lg:text-6xl"
             >
               {trip.title}
             </h1>
@@ -97,7 +97,7 @@ export function TripHeader({
           {canEditTrip(trip.role) && (
             <Button
               asChild
-              className="h-11 bg-white text-primary hover:bg-secondary"
+              className="h-11 w-full sm:w-auto bg-white text-primary hover:bg-secondary"
             >
               <Link href={root + '/edit'}>
                 <Pencil aria-hidden="true" />
@@ -116,7 +116,7 @@ export function TripHeader({
             key={href}
             href={href}
             prefetch={false}
-            className="flex min-h-12 items-center gap-2 rounded-xl px-2 text-xs font-bold transition-colors hover:bg-secondary hover:text-primary sm:px-4 sm:text-sm"
+            className="flex min-h-12 items-center gap-1.5 rounded-xl px-1.5 text-xs font-bold transition-colors hover:bg-secondary hover:text-primary sm:px-4 sm:text-sm"
           >
             <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
             {label}
