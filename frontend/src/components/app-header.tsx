@@ -38,7 +38,7 @@ export function AppHeader({ name }: { name?: string }) {
   });
   return (
     <header className="relative z-10 bg-background">
-      <div className="mx-auto flex max-w-[1392px] flex-wrap items-center justify-between gap-x-2 px-4 py-3 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto flex max-w-348 flex-wrap items-center justify-between gap-x-2 px-4 py-3 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
           aria-label="Waypoint — главная"
@@ -60,7 +60,7 @@ export function AppHeader({ name }: { name?: string }) {
         <nav
           id="navigation"
           aria-label="Основная навигация"
-          className={`order-3 mt-3 w-full flex-col gap-1 text-sm font-semibold lg:order-none lg:mt-0 lg:flex lg:w-auto lg:flex-row ${open ? 'flex' : 'hidden'}`}
+          className={`order-3 mt-3 w-full flex-col gap-1 text-sm font-semibold lg:order-0 lg:mt-0 lg:flex lg:w-auto lg:flex-row ${open ? 'flex' : 'hidden'}`}
         >
           {navigation.map(({ href, label }) => (
             <Link
