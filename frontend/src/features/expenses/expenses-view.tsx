@@ -10,7 +10,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { formatTripBudget } from '@/features/trips/trip.format';
@@ -33,6 +33,13 @@ export function ExpensesView({ id }: { id: string }) {
     expense?: Expense;
     version: string;
   } | null>(null);
+  const formHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (editor) {
+      formHeading.current?.focus({ preventScroll: true });
+      formHeading.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [editor]);
   const [deleting, setDeleting] = useState<{
     id: string;
     version: string;
@@ -106,10 +113,10 @@ export function ExpensesView({ id }: { id: string }) {
     setEditor({ expense, version: trip.updatedAt });
   }
   return (
-    <section className="mx-auto max-w-5xl px-6 py-12 sm:py-18">
+    <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
       <Link
         href={`/trips/${id}`}
-        className="mb-7 inline-flex items-center gap-2 rounded text-xs font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        className="mb-3 inline-flex min-h-11 items-center gap-2 rounded text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />К путешествию
       </Link>
@@ -136,14 +143,14 @@ export function ExpensesView({ id }: { id: string }) {
           Статистика бюджета
         </Link>
       </Button>
-      <div className="mt-7 flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
+      <div className="mt-5 flex items-start gap-3 rounded-2xl bg-card p-4 sm:p-5">
         <Wallet
           className="mt-1 size-5 shrink-0 text-primary"
           aria-hidden="true"
         />
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Бюджет путешествия</p>
-          <p className="mt-2 break-words text-xl font-bold">
+          <p className="mt-2 wrap-anywhere text-xl font-bold">
             {formatTripBudget(trip.budget, trip.currency)}
           </p>
           <p className="mt-2 text-xs leading-6 text-muted-foreground">
@@ -153,15 +160,20 @@ export function ExpensesView({ id }: { id: string }) {
       </div>
       {readOnly && (
         <p className="mt-5 text-xs text-muted-foreground">
-          Роль Viewer · расходы доступны только для просмотра
+          Расходы доступны только для просмотра
         </p>
       )}
       {editor && !readOnly && (
         <section
           aria-labelledby="expense-form-heading"
-          className="mt-7 rounded-2xl border border-border bg-card p-5 sm:p-8"
+          className="mt-5 rounded-2xl bg-card p-4 sm:p-8"
         >
-          <h2 id="expense-form-heading" className="mb-6 font-display text-2xl">
+          <h2
+            id="expense-form-heading"
+            ref={formHeading}
+            tabIndex={-1}
+            className="mb-5 scroll-mt-8 font-display text-2xl"
+          >
             {editor.expense ? 'Изменить расход' : 'Новый расход'}
           </h2>
           <ExpenseForm
@@ -255,41 +267,45 @@ export function ExpensesView({ id }: { id: string }) {
           </p>
         </div>
       )}
-      <nav
-        aria-label="Страницы расходов"
-        className="mt-6 flex flex-wrap items-center justify-between gap-3"
-      >
-        <Button
-          variant="ghost"
-          disabled={busy || Boolean(editor) || page === 1}
-          onClick={() => {
-            setDeleting(null);
-            mutation.reset();
-            setPage(page - 1);
-          }}
+      {(page > 1 || trip.total > trip.pageSize) && (
+        <nav
+          aria-label="Страницы расходов"
+          className="mt-6 flex items-center justify-between gap-1"
         >
-          <ArrowLeft aria-hidden="true" />
-          Назад
-        </Button>
-        <span className="text-xs text-muted-foreground">
-          Страница {page} из{' '}
-          {Math.max(1, Math.ceil(trip.total / trip.pageSize))}
-        </span>
-        <Button
-          variant="ghost"
-          disabled={
-            busy || Boolean(editor) || page * trip.pageSize >= trip.total
-          }
-          onClick={() => {
-            setDeleting(null);
-            mutation.reset();
-            setPage(page + 1);
-          }}
-        >
-          Далее
-          <ArrowRight aria-hidden="true" />
-        </Button>
-      </nav>
+          <Button
+            variant="ghost"
+            className="px-2 sm:px-5"
+            disabled={busy || Boolean(editor) || page === 1}
+            onClick={() => {
+              setDeleting(null);
+              mutation.reset();
+              setPage(page - 1);
+            }}
+          >
+            <ArrowLeft aria-hidden="true" />
+            Назад
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            <span className="sr-only sm:not-sr-only">Страница </span>
+            {page} из {Math.max(1, Math.ceil(trip.total / trip.pageSize))}
+          </span>
+          <Button
+            variant="ghost"
+            className="px-2 sm:px-5"
+            disabled={
+              busy || Boolean(editor) || page * trip.pageSize >= trip.total
+            }
+            onClick={() => {
+              setDeleting(null);
+              mutation.reset();
+              setPage(page + 1);
+            }}
+          >
+            Далее
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        </nav>
+      )}
     </section>
   );
 }

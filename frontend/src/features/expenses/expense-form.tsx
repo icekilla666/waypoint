@@ -103,7 +103,7 @@ export function ExpenseForm({
         }),
       )}
     >
-      <fieldset disabled={pending} className="space-y-5">
+      <fieldset disabled={pending} className="min-w-0 space-y-4 sm:space-y-5">
         <div className="space-y-2">
           <label htmlFor="expense-title" className="text-xs font-semibold">
             Название расхода
@@ -129,14 +129,14 @@ export function ExpenseForm({
             </p>
           )}
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <label htmlFor="expense-category" className="text-xs font-semibold">
               Категория
             </label>
             <select
               id="expense-category"
-              className="h-12 w-full rounded-xl border border-border bg-card px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+              className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3.5 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
               {...register('category')}
             >
               {Object.entries(expenseCategories).map(([value, label]) => (
@@ -177,7 +177,7 @@ export function ExpenseForm({
             )}
           </div>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(['plannedAmount', 'actualAmount'] as const).map((field) => (
             <div key={field} className="space-y-2">
               <label
@@ -226,7 +226,7 @@ export function ExpenseForm({
             id="expense-notes"
             rows={3}
             maxLength={5000}
-            className="w-full resize-y rounded-xl border border-border bg-card px-3.5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+            className="w-full min-w-0 resize-y rounded-xl border border-border bg-card px-3.5 py-3 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
             aria-invalid={Boolean(errors.notes)}
             aria-describedby={errors.notes ? 'expense-notes-error' : undefined}
             {...register('notes')}
@@ -259,8 +259,8 @@ export function ExpenseForm({
             </Button>
           </div>
         )}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <Button type="submit" className="px-3 sm:px-5">
             {pending ? (
               <>
                 <LoaderCircle

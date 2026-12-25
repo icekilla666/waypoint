@@ -28,11 +28,15 @@ function FavoriteCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-6"
+      className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6"
     >
       <PlaceOverview place={place} titleId={titleId} compact />
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button disabled={pending || selected} onClick={onSelect}>
+      <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+        <Button
+          className="px-3"
+          disabled={pending || selected}
+          onClick={onSelect}
+        >
           <Plus aria-hidden="true" />
           Добавить в путешествие
         </Button>
@@ -124,7 +128,7 @@ export function FavoritesView() {
             <p className="mt-6 text-xs text-muted-foreground">
               Сохранено мест · {query.data.total}
             </p>
-            <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
               {query.data.items.map(({ place }) => (
                 <FavoriteCard
                   key={place.id}

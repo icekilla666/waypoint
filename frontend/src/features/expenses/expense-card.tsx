@@ -31,8 +31,8 @@ export function ExpenseCard({
   onDelete: () => void;
 }) {
   return (
-    <li className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <li className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <span className="rounded-full bg-secondary px-3 py-1 text-[10px] font-semibold text-primary">
             {expenseCategories[expense.category]}
@@ -70,10 +70,10 @@ export function ExpenseCard({
           </div>
         )}
       </div>
-      <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+      <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <dt className="text-xs text-muted-foreground">План</dt>
-          <dd className="mt-1 break-words text-sm font-bold">
+          <dd className="mt-1 wrap-anywhere text-sm font-bold">
             {expense.plannedAmount === null
               ? 'Не указан'
               : formatMoney(expense.plannedAmount, currency)}
@@ -81,7 +81,7 @@ export function ExpenseCard({
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Факт</dt>
-          <dd className="mt-1 break-words text-sm font-bold">
+          <dd className="mt-1 wrap-anywhere text-sm font-bold">
             {expense.actualAmount === null
               ? 'Не внесён'
               : formatMoney(expense.actualAmount, currency)}

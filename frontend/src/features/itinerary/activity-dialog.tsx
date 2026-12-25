@@ -40,7 +40,7 @@ export function ActivityDialog({
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl backdrop:bg-foreground/30 sm:p-8"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4 text-foreground shadow-xl backdrop:bg-foreground/30 sm:max-h-[calc(100dvh-3rem)] sm:p-8"
       onCancel={(event) => {
         if (mutation.isPending) event.preventDefault();
         else onClose();

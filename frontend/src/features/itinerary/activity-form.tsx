@@ -114,7 +114,7 @@ export function ActivityForm({
       })}
       aria-busy={pending}
     >
-      <fieldset disabled={pending} className="space-y-5">
+      <fieldset disabled={pending} className="min-w-0 space-y-4 sm:space-y-5">
         {fields.map(({ key, label, ...props }) => (
           <div className="space-y-2" key={key}>
             <label
@@ -151,7 +151,7 @@ export function ActivityForm({
             id="activity-notes"
             rows={4}
             maxLength={5000}
-            className="w-full resize-y rounded-xl border border-border bg-card px-3.5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+            className="w-full min-w-0 resize-y rounded-xl border border-border bg-card px-3.5 py-3 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
             aria-invalid={Boolean(errors.notes)}
             aria-describedby={errors.notes ? 'activity-notes-error' : undefined}
             {...register('notes')}
@@ -184,8 +184,8 @@ export function ActivityForm({
             </Button>
           </div>
         )}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <Button type="submit" className="px-3 sm:px-5">
             {pending ? (
               <>
                 <LoaderCircle

@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { registrationSchema } from '@/features/auth/registration.schema';
-import { tripRoleLabels } from '@/features/trips/trip-role';
+import { roleNames } from '@/features/trips/trip-role';
 import { tripKeys } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import {
@@ -148,27 +148,27 @@ export function SharingView({ id }: { id: string }) {
     manage.isPending;
   const error = create.error ?? revoke.error ?? manage.error;
   return (
-    <section className="mx-auto max-w-5xl px-6 py-12 sm:py-18">
+    <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
       <Link
         href={`/trips/${id}`}
-        className="mb-7 inline-flex items-center gap-2 rounded text-xs font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        className="mb-3 inline-flex min-h-11 items-center gap-2 rounded text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />К путешествию
       </Link>
-      <p className="mb-3 break-words text-xs font-semibold text-primary">
+      <p className="mb-3 wrap-anywhere text-xs font-semibold text-primary">
         {trip.title}
       </p>
       <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
         Путешествуйте вместе
       </h1>
       <p className="mt-4 text-sm leading-7 text-muted-foreground">
-        Ваша роль · {tripRoleLabels[trip.role]}, в путешествии может быть до 20
+        Ваша роль · {roleNames[trip.role]}, в путешествии может быть до 20
         участников вместе с владельцем
       </p>
       {trip.role === 'OWNER' && (
         <section
           aria-labelledby="invite-heading"
-          className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-8"
+          className="mt-6 rounded-2xl bg-card p-4 sm:mt-8 sm:p-8"
         >
           <h2 id="invite-heading" className="font-display text-2xl">
             Пригласить участника
@@ -190,9 +190,9 @@ export function SharingView({ id }: { id: string }) {
           >
             <fieldset
               disabled={busy || trip.members.length >= 20}
-              className="space-y-5"
+              className="min-w-0 space-y-5"
             >
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label
                     htmlFor="invitation-email"
@@ -234,20 +234,18 @@ export function SharingView({ id }: { id: string }) {
                   </label>
                   <select
                     id="invitation-role"
-                    className="h-12 w-full rounded-xl border border-border bg-card px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+                    className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3.5 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
                     {...form.register('role')}
                   >
-                    <option value="VIEWER">Viewer · только просмотр</option>
-                    <option value="EDITOR">
-                      Editor · редактирование планов и расходов
-                    </option>
+                    <option value="VIEWER">{roleNames.VIEWER}</option>
+                    <option value="EDITOR">{roleNames.EDITOR}</option>
                   </select>
                 </div>
               </div>
               <p className="text-xs leading-6 text-muted-foreground">
                 Новое приглашение на тот же email заменит старую ссылку
               </p>
-              <Button type="submit">
+              <Button type="submit" className="w-full sm:w-auto">
                 <Link2 aria-hidden="true" />
                 {create.isPending ? 'Создаём ссылку' : 'Создать ссылку'}
               </Button>
@@ -257,7 +255,7 @@ export function SharingView({ id }: { id: string }) {
             <div className="mt-6 space-y-3 rounded-xl bg-secondary/60 p-4">
               <p
                 role="status"
-                className="break-words text-xs font-semibold text-primary"
+                className="wrap-anywhere text-xs font-semibold text-primary"
               >
                 Ссылка для {generated.email} готова
               </p>
@@ -274,6 +272,7 @@ export function SharingView({ id }: { id: string }) {
               />
               <Button
                 variant="ghost"
+                className="w-full px-2 sm:w-auto"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(generated.url);
@@ -318,7 +317,7 @@ export function SharingView({ id }: { id: string }) {
       )}
       <section
         aria-labelledby="members-heading"
-        className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-8"
+        className="mt-6 rounded-2xl bg-card p-4 sm:mt-8 sm:p-8"
       >
         <h2 id="members-heading" className="font-display text-2xl">
           Участники · {trip.members.length}
@@ -330,9 +329,9 @@ export function SharingView({ id }: { id: string }) {
               className="flex flex-wrap items-center justify-between gap-3 py-4"
             >
               <div className="min-w-0">
-                <p className="break-words text-sm font-bold">{member.name}</p>
+                <p className="wrap-anywhere text-sm font-bold">{member.name}</p>
                 {member.email && (
-                  <p className="mt-1 break-words text-xs text-muted-foreground">
+                  <p className="mt-1 wrap-anywhere text-xs text-muted-foreground">
                     {member.email}
                   </p>
                 )}
@@ -368,21 +367,21 @@ export function SharingView({ id }: { id: string }) {
                 />
               ) : (
                 <span className="rounded-full bg-secondary px-3 py-1 text-[10px] font-semibold text-primary">
-                  {tripRoleLabels[member.role]}
+                  {roleNames[member.role]}
                 </span>
               )}
             </li>
           ))}
         </ul>
         <p className="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-          Owner управляет доступом, Editor меняет планы и расходы, Viewer
-          просматривает путешествие
+          Владелец управляет доступом, редактор меняет планы и расходы,
+          наблюдатель может только просматривать поездку
         </p>
       </section>
       {trip.role === 'OWNER' && (
         <section
           aria-labelledby="pending-heading"
-          className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-8"
+          className="mt-6 rounded-2xl bg-card p-4 sm:mt-8 sm:p-8"
         >
           <h2 id="pending-heading" className="font-display text-2xl">
             Ожидают присоединения
@@ -395,11 +394,11 @@ export function SharingView({ id }: { id: string }) {
                   className="flex flex-wrap items-center justify-between gap-3 py-4"
                 >
                   <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold">
+                    <p className="wrap-anywhere text-sm font-semibold">
                       {invitation.email}
                     </p>
                     <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                      {tripRoleLabels[invitation.role]} · до{' '}
+                      {roleNames[invitation.role]} · до{' '}
                       {new Intl.DateTimeFormat('ru-RU', {
                         day: 'numeric',
                         month: 'long',

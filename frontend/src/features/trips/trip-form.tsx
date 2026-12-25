@@ -133,7 +133,7 @@ export function TripForm({
     >
       <fieldset
         disabled={mutation.isPending || mutation.isSuccess}
-        className="space-y-7"
+        className="min-w-0 space-y-6 sm:space-y-7"
       >
         <div className="space-y-2">
           <label htmlFor="trip-title" className="text-xs font-semibold">
@@ -157,7 +157,7 @@ export function TripForm({
             </p>
           )}
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <label htmlFor="trip-start" className="text-xs font-semibold">
               Начало
@@ -223,7 +223,7 @@ export function TripForm({
               {cities.map((city, index) => (
                 <li
                   key={city.id}
-                  className="flex flex-wrap items-center gap-2 px-3 py-3"
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-3 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary">
                     {index + 1}
@@ -232,14 +232,15 @@ export function TripForm({
                     <p className="break-words text-sm font-semibold">
                       {city.name}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs wrap-anywhere text-muted-foreground">
                       {[city.region, city.country].filter(Boolean).join(', ')}
                     </p>
                   </div>
-                  <div className="flex items-center">
+                  <div className="col-start-2 flex items-center justify-end gap-1 sm:col-start-3">
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-11"
                       disabled={index === 0}
                       aria-label={`Переместить ${city.name} выше`}
                       onClick={() => move(index, -1)}
@@ -249,6 +250,7 @@ export function TripForm({
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-11"
                       disabled={index === cities.length - 1}
                       aria-label={`Переместить ${city.name} ниже`}
                       onClick={() => move(index, 1)}
@@ -258,6 +260,7 @@ export function TripForm({
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-11"
                       aria-label={`Убрать ${city.name}`}
                       onClick={() =>
                         changeCities(
@@ -286,7 +289,7 @@ export function TripForm({
             </p>
           )}
         </section>
-        <div className="grid gap-5 sm:grid-cols-[1fr_10rem]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
           <div className="space-y-2">
             <label htmlFor="trip-budget" className="text-xs font-semibold">
               Общий бюджет
@@ -325,7 +328,7 @@ export function TripForm({
             </label>
             <select
               id="trip-currency"
-              className="h-12 w-full rounded-xl border border-border bg-card px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+              className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3.5 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
               {...register('currency')}
             >
               <option value="RUB">Рубли · RUB</option>
@@ -355,8 +358,8 @@ export function TripForm({
               </Button>
             </div>
           )}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <Button type="submit" className="px-3 sm:px-5">
             {mutation.isPending || mutation.isSuccess ? (
               <>
                 <LoaderCircle

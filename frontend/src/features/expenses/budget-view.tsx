@@ -71,10 +71,10 @@ export function BudgetView({ id }: { id: string }) {
     value === null ? 'Не внесён' : formatMoney(value, summary.currency);
   const overBudget = summary.remainingActual?.startsWith('-') ?? false;
   return (
-    <section className="mx-auto max-w-5xl px-6 py-12 sm:py-18">
+    <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-12">
       <Link
         href={`/trips/${id}/expenses`}
-        className="mb-7 inline-flex items-center gap-2 rounded text-xs font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        className="mb-3 inline-flex min-h-11 items-center gap-2 rounded text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />К расходам
       </Link>
@@ -122,10 +122,10 @@ export function BudgetView({ id }: { id: string }) {
         Учитываются только внесённые суммы, записи без суммы не включаются в
         итог, все значения в {summary.currency}
       </p>
-      <dl className="mt-8 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-6">
+      <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <dt className="text-xs text-muted-foreground">Бюджет путешествия</dt>
-          <dd className="mt-3 break-words text-2xl font-bold">
+          <dd className="mt-2 text-xl font-bold wrap-anywhere sm:text-2xl">
             {summary.budget === null
               ? 'Не указан'
               : formatMoney(summary.budget, summary.currency)}
@@ -135,11 +135,11 @@ export function BudgetView({ id }: { id: string }) {
           </p>
         </div>
         <div
-          className={`rounded-2xl border bg-card p-6 ${overBudget ? 'border-destructive/30' : 'border-border'}`}
+          className={`min-w-0 rounded-2xl border bg-card p-4 sm:p-6 ${overBudget ? 'border-destructive/30' : 'border-border'}`}
         >
           <dt className="text-xs text-muted-foreground">Остаток по факту</dt>
           <dd
-            className={`mt-3 break-words text-2xl font-bold ${overBudget ? 'text-destructive' : 'text-primary'}`}
+            className={`mt-2 text-xl font-bold wrap-anywhere sm:text-2xl ${overBudget ? 'text-destructive' : 'text-primary'}`}
           >
             {summary.remainingActual === null
               ? 'Нет данных'
@@ -155,9 +155,9 @@ export function BudgetView({ id }: { id: string }) {
                   : 'После внесённых фактических трат'}
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-6">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <dt className="text-xs text-muted-foreground">Планируемые расходы</dt>
-          <dd className="mt-3 break-words text-2xl font-bold">
+          <dd className="mt-2 text-xl font-bold wrap-anywhere sm:text-2xl">
             {money(summary.plannedTotal)}
           </dd>
           <p className="mt-3 text-xs leading-6 text-muted-foreground">
@@ -165,16 +165,16 @@ export function BudgetView({ id }: { id: string }) {
           </p>
           {summary.remainingPlanned !== null && (
             <p
-              className={`mt-2 break-words text-xs leading-6 ${summary.remainingPlanned.startsWith('-') ? 'text-destructive' : 'text-primary'}`}
+              className={`mt-2 wrap-anywhere text-xs leading-6 ${summary.remainingPlanned.startsWith('-') ? 'text-destructive' : 'text-primary'}`}
             >
               Остаток по плану ·{' '}
               {formatMoney(summary.remainingPlanned, summary.currency)}
             </p>
           )}
         </div>
-        <div className="rounded-2xl border border-border bg-card p-6">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6">
           <dt className="text-xs text-muted-foreground">Фактические расходы</dt>
-          <dd className="mt-3 break-words text-2xl font-bold">
+          <dd className="mt-2 text-xl font-bold wrap-anywhere sm:text-2xl">
             {money(summary.actualTotal)}
           </dd>
           <p className="mt-3 text-xs leading-6 text-muted-foreground">
@@ -195,7 +195,7 @@ export function BudgetView({ id }: { id: string }) {
         <>
           <section
             aria-labelledby="budget-categories-title"
-            className="mt-8 min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-8"
+            className="mt-6 min-w-0 rounded-2xl bg-card p-4 sm:p-8"
           >
             <h2
               id="budget-categories-title"
@@ -205,12 +205,12 @@ export function BudgetView({ id }: { id: string }) {
             </h2>
             <BudgetChart summary={summary} />
           </section>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
-            <table className="w-full text-left text-xs">
-              <caption className="px-5 py-5 text-left text-sm font-bold">
+          <div className="mt-6 rounded-2xl bg-card">
+            <table className="block w-full text-left text-sm md:table md:table-fixed">
+              <caption className="block px-4 py-4 text-left font-bold md:table-caption md:px-5">
                 Внесённые суммы по категориям
               </caption>
-              <thead className="border-y border-border bg-secondary/40">
+              <thead className="border-y border-border bg-secondary/40 max-md:sr-only">
                 <tr>
                   <th scope="col" className="px-5 py-3">
                     Категория
@@ -223,30 +223,42 @@ export function BudgetView({ id }: { id: string }) {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="block divide-y divide-border md:table-row-group">
                 {summary.categories.map((category) => (
-                  <tr key={category.category}>
-                    <th scope="row" className="px-5 py-4 font-semibold">
+                  <tr
+                    key={category.category}
+                    className="block p-4 first:border-t md:table-row md:p-0 md:first:border-t-0"
+                  >
+                    <th
+                      scope="row"
+                      className="mb-3 block font-bold text-primary md:table-cell md:px-5 md:py-4 md:text-foreground"
+                    >
                       {expenseCategories[category.category]}
                     </th>
-                    <td className="px-5 py-4">
-                      <p className="whitespace-nowrap font-semibold">
-                        {money(category.plannedTotal)}
-                      </p>
-                      <p className="mt-2 text-[10px] text-muted-foreground">
-                        Суммы у {category.plannedKnown} из {category.count}{' '}
-                        записей
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="whitespace-nowrap font-semibold">
-                        {money(category.actualTotal)}
-                      </p>
-                      <p className="mt-2 text-[10px] text-muted-foreground">
-                        Суммы у {category.actualKnown} из {category.count}{' '}
-                        записей
-                      </p>
-                    </td>
+                    {(
+                      [
+                        ['План', category.plannedTotal, category.plannedKnown],
+                        ['Факт', category.actualTotal, category.actualKnown],
+                      ] as const
+                    ).map(([label, amount, known]) => (
+                      <td
+                        key={label}
+                        className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 md:table-cell md:px-5 md:py-4"
+                      >
+                        <span
+                          className="text-muted-foreground md:hidden"
+                          aria-hidden="true"
+                        >
+                          {label}
+                        </span>
+                        <p className="text-right font-semibold tabular-nums wrap-anywhere md:text-left">
+                          {money(amount)}
+                        </p>
+                        <p className="col-span-2 text-right text-xs text-muted-foreground md:mt-1 md:text-left">
+                          Внесено {known} из {category.count}
+                        </p>
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
