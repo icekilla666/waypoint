@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+export const destinationFiltersSchema = z.strictObject({
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  query: z.string().trim().min(2).max(100).optional(),
+  view: z.enum(['grid', 'list']).default('list'),
+  country: z.string().trim().min(1).max(200).optional(),
+});
+
 export const providerIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 export const placeCitySchema = z.strictObject({ cityId: z.uuid() });
 export const placeSearchSchema = placeCitySchema.extend({

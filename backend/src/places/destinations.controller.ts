@@ -9,18 +9,15 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { z } from 'zod';
 import { SessionGuard } from '../auth/session.guard';
-import { placeSearchSchema, providerIdSchema } from './place.schema';
+import {
+  destinationFiltersSchema,
+  placeSearchSchema,
+  providerIdSchema,
+} from './place.schema';
 import { PlacesRateGuard } from './places-rate.guard';
 import { PlacesService } from './places.service';
 
-const filters = z.strictObject({
-  page: z.coerce.number().int().min(1).max(100_000).default(1),
-  query: z.string().trim().min(2).max(100).optional(),
-  view: z.enum(['grid', 'list']).default('list'),
-  country: z.string().trim().min(1).max(200).optional(),
-});
 const cityId = new ParseUUIDPipe({ version: '4', errorHttpStatusCode: 404 });
 
 @Controller('destinations')
@@ -34,7 +31,7 @@ export class DestinationsController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
   list(@Query() query: unknown) {
-    const parsed = filters.safeParse(query);
+    const parsed = destinationFiltersSchema.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Проверьте фильтры');
     return this.destinations.list(parsed.data);
   }
