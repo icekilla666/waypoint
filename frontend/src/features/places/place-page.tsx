@@ -240,13 +240,6 @@ export function PlacePage({ id, cityId }: { id: string; cityId?: string }) {
               </span>
             </div>
           </section>
-          <Link
-            href="/favorites"
-            className="order-4 flex min-h-11 items-center justify-between px-3 py-2 text-xs font-semibold text-primary"
-          >
-            Больше сохранённых мест
-            <ArrowUpRight aria-hidden="true" className="size-4" />
-          </Link>
         </aside>
       </div>
     </article>

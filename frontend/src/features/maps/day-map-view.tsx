@@ -102,21 +102,6 @@ export function DayMapView({
           <span className="hidden sm:inline">Все места</span>
         </Button>
         <Button
-          variant="ghost"
-          className="px-3"
-          aria-label="Обновить"
-          disabled={query.isFetching}
-          onClick={reload}
-        >
-          <RefreshCw
-            aria-hidden="true"
-            className={
-              query.isFetching ? 'animate-spin motion-reduce:animate-none' : ''
-            }
-          />
-          <span className="hidden sm:inline">Обновить</span>
-        </Button>
-        <Button
           asChild
           variant="ghost"
           className="col-span-3 bg-secondary/60 text-primary sm:bg-transparent"

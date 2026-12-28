@@ -127,11 +127,6 @@ function PlacesSearch({ trip }: { trip: Trip }) {
           Найти места
         </Button>
       </form>
-      {submitted && (
-        <p className="mt-5 text-xs leading-6 wrap-anywhere text-muted-foreground">
-          {city?.name} · {placeCategories[submitted.category]} · 10 км от центра
-        </p>
-      )}
       {search.isFetching && (
         <p role="status" className="mt-7 text-sm text-muted-foreground">
           Ищем достопримечательности

@@ -99,19 +99,6 @@ export function BudgetView({ id }: { id: string }) {
             </Link>
           </Button>
         )}
-        <Button
-          variant="ghost"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          <RefreshCw
-            aria-hidden="true"
-            className={
-              query.isFetching ? 'animate-spin motion-reduce:animate-none' : ''
-            }
-          />
-          Обновить
-        </Button>
       </div>
       {query.isFetching && (
         <p role="status" className="mt-4 text-xs text-muted-foreground">

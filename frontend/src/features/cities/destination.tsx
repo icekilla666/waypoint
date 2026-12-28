@@ -128,7 +128,6 @@ function Sights({ cityId }: { cityId: string }) {
             className="my-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
             role="status"
           >
-            До {search.data.radiusMeters / 1000} км от центра
             {(input.query || input.category !== 'interesting_places') && (
               <button
                 className="font-semibold text-primary hover:underline"

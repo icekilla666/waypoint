@@ -165,23 +165,6 @@ export function TripMapView({
               <Expand aria-hidden="true" />
               Все города
             </Button>
-            <Button
-              variant="ghost"
-              aria-label="Обновить"
-              className="px-3"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              <RefreshCw
-                aria-hidden="true"
-                className={
-                  query.isFetching
-                    ? 'animate-spin motion-reduce:animate-none'
-                    : ''
-                }
-              />
-              <span className="hidden sm:inline">Обновить</span>
-            </Button>
             {canEditTrip(trip.role) && (
               <Button asChild variant="ghost" className="px-3">
                 <Link href={`/trips/${id}/edit`} aria-label="Изменить города">

@@ -33,12 +33,7 @@ export function PlaceResults({
     );
   return (
     <>
-      <div className="my-5 flex items-center justify-between gap-2">
-        <p role="status" className="text-xs text-muted-foreground sm:text-sm">
-          {list
-            ? 'Всего мест · ' + items.length
-            : 'С фото · ' + withPhotos.length + ' из ' + items.length}
-        </p>
+      <div className="my-5 flex items-center justify-end gap-2">
         <div
           role="group"
           aria-label="Вид выдачи"
