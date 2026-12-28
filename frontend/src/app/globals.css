@@ -48,6 +48,10 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: only light;
+  }
+
   * {
     border-color: var(--color-border);
   }
