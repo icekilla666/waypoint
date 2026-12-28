@@ -31,3 +31,8 @@
 | Карты и данные о местах | MapLibre, Geoapify, OpenTripMap, Wikipedia, Wikimedia Commons |
 | Сервер                  | NestJS, TypeScript, JWT, Swagger                              |
 | База данных             | PostgreSQL, Prisma                                            |
+
+## Разработка
+
+- [Бэкенд](backend/README.md) — первый запуск Waypoint, настройка PostgreSQL, миграции, Swagger и интеграционные тесты
+- [Фронтенд](frontend/README.md) — запуск интерфейса, структура проекта, работа с API и проверки
