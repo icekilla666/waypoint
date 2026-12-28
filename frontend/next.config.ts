@@ -7,6 +7,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  devIndicators: false,
   experimental: { agentUpgrade: false },
   async rewrites() {
     const apiUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
