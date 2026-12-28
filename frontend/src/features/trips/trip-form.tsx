@@ -16,6 +16,7 @@ import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { CitySearch } from '@/features/cities/city-search';
 import { getDestination } from '@/features/cities/destinations.api';
 import type { City } from '@/features/cities/cities.api';
@@ -326,15 +327,11 @@ export function TripForm({
             <label htmlFor="trip-currency" className="text-xs font-semibold">
               Валюта
             </label>
-            <select
-              id="trip-currency"
-              className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3.5 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
-              {...register('currency')}
-            >
+            <Select id="trip-currency" {...register('currency')}>
               <option value="RUB">Рубли · RUB</option>
               <option value="USD">Доллары · USD</option>
               <option value="EUR">Евро · EUR</option>
-            </select>
+            </Select>
           </div>
         </div>
         {mutation.error && (

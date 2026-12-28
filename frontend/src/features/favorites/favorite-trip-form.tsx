@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { ActivityForm } from '@/features/itinerary/activity-form';
 import {
   changeItinerary,
@@ -96,10 +97,11 @@ export function FavoriteTripForm({
           {query.data.items.length ? (
             <label className="mt-5 block text-xs font-semibold">
               Путешествие
-              <select
+              <Select
                 value={selected?.id ?? ''}
                 disabled={mutation.isPending}
-                className="mt-2 h-12 w-full min-w-0 truncate rounded-xl border border-border bg-background px-3 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                wrapperClassName="mt-2"
+                className="bg-background"
                 onChange={(event) => {
                   setSelected(
                     query.data.items.find(
@@ -122,7 +124,7 @@ export function FavoriteTripForm({
                     {canEditTrip(trip.role) ? '' : ' · только просмотр'}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : (
             <p className="mt-5 text-xs leading-6 text-muted-foreground">

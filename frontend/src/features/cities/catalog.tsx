@@ -19,6 +19,7 @@ import { useState } from 'react';
 import varenna from '@/assets/varenna.jpg';
 import { SourceCredits } from '@/components/source-credits';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { visibleCards } from '@/features/places/visible-cards';
 import { ImageCredit } from '@/features/places/place-credits';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
@@ -126,12 +127,13 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
         <section aria-label="Города">
           <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:justify-between sm:gap-4">
             <div className="contents sm:flex sm:min-w-0 sm:items-center sm:gap-3">
-              <label className="flex h-11 min-w-0 items-center gap-2 rounded-full bg-primary px-3 text-base sm:px-4 md:text-sm font-bold text-white">
+              <label className="flex h-11 min-w-0 items-center gap-2 rounded-full bg-primary pl-3 text-base sm:pl-4 md:text-sm font-bold text-white">
                 <Globe2 className="size-5 shrink-0" aria-hidden="true" />
-                <select
+                <Select
                   aria-label="Страна"
                   value={country}
-                  className="h-full w-full min-w-0 cursor-pointer truncate sm:w-auto sm:max-w-52 bg-primary pr-1 outline-offset-2"
+                  wrapperClassName="flex-auto sm:max-w-52"
+                  className="h-11 cursor-pointer rounded-full border-0 bg-primary pl-0"
                   onChange={(event) =>
                     router.push(
                       path({ country: event.target.value, page: 1 }),
@@ -148,7 +150,7 @@ export function Catalog({ filters }: { filters: CatalogFilters }) {
                       {item}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {(q || country) && (
                 <Link

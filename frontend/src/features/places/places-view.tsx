@@ -2,13 +2,14 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, LoaderCircle, Search } from 'lucide-react';
+import { ArrowLeft, LoaderCircle, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { getTrip, tripKeys, type Trip } from '@/features/trips/trips.api';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { placeCategories, searchPlaces, type PlaceSearch } from './places.api';
@@ -33,21 +34,6 @@ const schema = z.object({
       'Введите не меньше 3 символов или оставьте поле пустым',
     ),
 });
-
-function PlacesSelect(props: ComponentProps<'select'>) {
-  return (
-    <div className="relative">
-      <select
-        {...props}
-        className="block h-12 w-full min-w-0 appearance-none truncate rounded-xl border border-border bg-card pr-10 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:text-sm forced-colors:appearance-auto"
-      />
-      <ChevronDown
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 forced-colors:hidden"
-      />
-    </div>
-  );
-}
 
 function PlacesSearch({ trip }: { trip: Trip }) {
   const [submitted, setSubmitted] = useState<PlaceSearch | null>(null);
@@ -85,25 +71,25 @@ function PlacesSearch({ trip }: { trip: Trip }) {
           <label htmlFor="places-city" className="text-xs font-semibold">
             Город путешествия
           </label>
-          <PlacesSelect id="places-city" {...form.register('cityId')}>
+          <Select id="places-city" {...form.register('cityId')}>
             {trip.cities.map((city) => (
               <option value={city.id} key={city.id}>
                 {city.name}
               </option>
             ))}
-          </PlacesSelect>
+          </Select>
         </div>
         <div className="space-y-2">
           <label htmlFor="places-category" className="text-xs font-semibold">
             Что посмотреть
           </label>
-          <PlacesSelect id="places-category" {...form.register('category')}>
+          <Select id="places-category" {...form.register('category')}>
             {Object.entries(placeCategories).map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
               </option>
             ))}
-          </PlacesSelect>
+          </Select>
         </div>
         <div className="space-y-2">
           <label htmlFor="places-query" className="text-xs font-semibold">

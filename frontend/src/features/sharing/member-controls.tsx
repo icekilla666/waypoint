@@ -3,6 +3,7 @@
 import { UserMinus } from 'lucide-react';
 import { roleNames } from '@/features/trips/trip-role';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 
 export function MemberControls({
   id,
@@ -24,11 +25,11 @@ export function MemberControls({
       <label htmlFor={`member-role-${id}`} className="sr-only">
         Роль участника {name}
       </label>
-      <select
+      <Select
         id={`member-role-${id}`}
         value={role}
         disabled={disabled}
-        className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 text-base sm:flex-auto md:text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+        wrapperClassName="flex-1 sm:flex-auto"
         onChange={(event) => {
           const next = event.target.value;
           if (next === 'EDITOR' || next === 'VIEWER') onChange(next);
@@ -36,7 +37,7 @@ export function MemberControls({
       >
         <option value="EDITOR">{roleNames.EDITOR}</option>
         <option value="VIEWER">{roleNames.VIEWER}</option>
-      </select>
+      </Select>
       <Button
         variant="ghost"
         size="icon"

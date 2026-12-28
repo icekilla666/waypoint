@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { LoaderCircle, Route } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { useTripAuthError } from '@/features/trips/use-trip-auth-error';
 import { getDayRoute, type DayRoute, type MapDay } from './day-maps.api';
 import type { TravelMode } from './routes.api';
@@ -66,11 +67,12 @@ export function DayRoutePlanner({
           >
             Способ передвижения
           </label>
-          <select
+          <Select
             id="day-travel-mode"
             value={mode}
             disabled={routing.isPending}
-            className="mt-2 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+            wrapperClassName="mt-2"
+            className="h-11 rounded-lg bg-background text-sm"
             onChange={(event) => {
               const selected = event.target.value;
               if (
@@ -87,7 +89,7 @@ export function DayRoutePlanner({
             <option value="walk">Пешком</option>
             <option value="bicycle">На велосипеде</option>
             <option value="drive">На машине</option>
-          </select>
+          </Select>
           <Button
             className="mt-4 w-full"
             disabled={routing.isPending}

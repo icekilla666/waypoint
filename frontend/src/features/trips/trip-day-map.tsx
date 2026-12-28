@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import { getDayRoute } from '@/features/maps/day-maps.api';
 import { dayMapPoints, matchesDayRoute } from '@/features/maps/map-points';
 import { formatDistance, formatDuration } from '@/features/maps/route-format';
@@ -108,11 +109,11 @@ export function TripDayMap({
         points.length >= 2 && (
           <div className="mt-3">
             <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_auto] md:grid-cols-1 min-[1100px]:grid-cols-[minmax(0,1fr)_auto]">
-              <select
+              <Select
                 aria-label="Способ передвижения"
                 value={mode}
                 disabled={query.isFetching}
-                className="h-11 w-full min-w-0 rounded-xl bg-background px-2 text-base md:text-sm font-semibold focus-visible:outline-ring"
+                className="h-11 border-0 bg-background pl-2 font-semibold"
                 onChange={(event) => {
                   const next = event.target.value;
                   if (
@@ -128,7 +129,7 @@ export function TripDayMap({
                 <option value="walk">Пешком</option>
                 <option value="bicycle">На велосипеде</option>
                 <option value="drive">На машине</option>
-              </select>
+              </Select>
               <Button
                 className="h-11 px-4"
                 disabled={query.isFetching}

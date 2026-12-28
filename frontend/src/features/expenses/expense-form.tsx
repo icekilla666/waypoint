@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { TripError } from '@/features/trips/trips.api';
 import {
   expenseCategories,
@@ -134,17 +135,13 @@ export function ExpenseForm({
             <label htmlFor="expense-category" className="text-xs font-semibold">
               Категория
             </label>
-            <select
-              id="expense-category"
-              className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3.5 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
-              {...register('category')}
-            >
+            <Select id="expense-category" {...register('category')}>
               {Object.entries(expenseCategories).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="space-y-2">
             <label htmlFor="expense-date" className="text-xs font-semibold">

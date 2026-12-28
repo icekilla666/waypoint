@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { registrationSchema } from '@/features/auth/registration.schema';
 import { roleNames } from '@/features/trips/trip-role';
 import { tripKeys } from '@/features/trips/trips.api';
@@ -232,14 +233,10 @@ export function SharingView({ id }: { id: string }) {
                   >
                     Роль
                   </label>
-                  <select
-                    id="invitation-role"
-                    className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3.5 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-ring"
-                    {...form.register('role')}
-                  >
+                  <Select id="invitation-role" {...form.register('role')}>
                     <option value="VIEWER">{roleNames.VIEWER}</option>
                     <option value="EDITOR">{roleNames.EDITOR}</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
               <p className="text-xs leading-6 text-muted-foreground">
